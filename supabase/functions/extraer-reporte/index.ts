@@ -486,8 +486,20 @@ async function limpiarLineasPrevias(admin: SupabaseClient, reporteId: string): P
   // el cargo de 8 dolares. Las excepciones de costo se van solas: linea_costo_id es ON DELETE
   // CASCADE. Y los costos se borran ANTES que las cotizaciones porque lineas_costo.cotizacion_id
   // apunta a lineas_cotizacion.
-  await admin.from("lineas_costo").delete().eq("reporte_id", reporteId);
-  await admin.from("lineas_cotizacion").delete().eq("reporte_id", reporteId);
+  // Y SE MIRA SI EL BORRADO FUNCIONO. Estas dos lineas no chequeaban su error mientras el insert
+  // que viene justo despues si lo chequea, y esa asimetria es exactamente la forma de duplicar un
+  // reporte en silencio: si el delete se cae — por timeout, que es lo que le estaba pasando a este
+  // mismo archivo — el insert igual apila 434 cargos encima de los 434 que ya estaban, y como mas
+  // abajo se escribe `total_lineas: batch.length`, el reporte sigue jurando 434 mientras la tabla
+  // tiene 868. Las dos pantallas se contradicen y nada se queja. Visto en vivo el 7 de noviembre:
+  // la pantalla de MVR marcaba 868 cargos por $5,014.08, el doble clavado del archivo.
+  //
+  // Mejor que falle la carga a que entre el doble: un error se ve y se reintenta, una plata
+  // duplicada se le cobra a las oficinas.
+  const { error: errCosto } = await admin.from("lineas_costo").delete().eq("reporte_id", reporteId);
+  if (errCosto) throw new ReporteError(`Limpiando lineas_costo: ${errCosto.message}`);
+  const { error: errCot } = await admin.from("lineas_cotizacion").delete().eq("reporte_id", reporteId);
+  if (errCot) throw new ReporteError(`Limpiando lineas_cotizacion: ${errCot.message}`);
 
   const { data: comision } = await admin
     .from("lineas_comision")
@@ -1876,8 +1888,44 @@ Deno.serve(async (req: Request) => {
       }
 
       await admin.from("reportes").update({ ...metaUpdate, total_lineas: batch.length }).eq("id", reporteId);
-      const { error: rpcErr } = await admin.rpc("procesar_costos", { p_reporte_id: reporteId });
-      if (rpcErr) throw new ReporteError(`procesar_costos: ${rpcErr.message}`);
+
+      // EL REPARTO VA POR TANDAS.
+      //
+      // Buscarle dueno a un cargo cuesta 64 ms medidos: hay que recorrer las 6,091 cotizaciones
+      // cargadas y los 3,098 clientes del Book. Por 434 cargos son 28 segundos, y en una sola
+      // llamada eso se pasaba del limite y volvia con:
+      //
+      //     procesar_costos: canceling statement due to statement timeout
+      //
+      // Lo caro no es que tarde, es que al cancelarse se cancela ENTERO: los 434 cargos quedaban
+      // en 'pendiente' y la pantalla los mostraba todos en "Falta decidir", que desde afuera se
+      // ve igual que si el archivo no se hubiera leido.
+      //
+      // De a 120, cada llamada es su propia transaccion: lo repartido QUEDA repartido y la
+      // siguiente sigue donde quedo. Y no es solo para hoy — esto crece todos los meses, porque
+      // el padron de cotizaciones nunca se achica.
+      for (let vuelta = 1; ; vuelta++) {
+        const { error: rpcErr } = await admin.rpc("procesar_costos", {
+          p_reporte_id: reporteId,
+          p_limite: 120,
+        });
+        if (rpcErr) throw new ReporteError(`procesar_costos: ${rpcErr.message}`);
+
+        const { count, error: errCount } = await admin
+          .from("lineas_costo")
+          .select("id", { count: "exact", head: true })
+          .eq("reporte_id", reporteId)
+          .eq("estado", "pendiente");
+        if (errCount) throw new ReporteError(`Contando pendientes: ${errCount.message}`);
+        if (!count) break;
+
+        // Freno duro. matchear_costo siempre saca la linea de 'pendiente', asi que esto no
+        // deberia dispararse nunca; si se dispara es que hay una linea que no avanza, y dar
+        // vueltas para siempre seria peor que fallar y decirlo.
+        if (vuelta > 100) {
+          throw new ReporteError(`procesar_costos no avanza: quedan ${count} cargos pendientes`);
+        }
+      }
     } else if (tipoEfectivo === "cotizaciones") {
       // RED DE SEGURIDAD. La primera vez que Arturo subió el QuoteReport entraron las 1393
       // filas pero las 1393 sin agente: el modelo no mapeó "QuoteCreatedBy" a agente_texto, y
