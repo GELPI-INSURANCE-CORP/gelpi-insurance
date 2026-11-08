@@ -501,11 +501,20 @@ async function limpiarLineasPrevias(admin: SupabaseClient, reporteId: string): P
   const { error: errCot } = await admin.from("lineas_cotizacion").delete().eq("reporte_id", reporteId);
   if (errCot) throw new ReporteError(`Limpiando lineas_cotizacion: ${errCot.message}`);
 
-  const { data: comision } = await admin
+  // ESTAS DOS LECTURAS TAMBIEN SE MIRAN, y son mas peligrosas que los borrados de abajo. Si la
+  // consulta falla, `comision` viene null, las dos listas salen vacias, y tres lineas mas abajo
+  // el `return` se dispara como si el reporte estuviera limpio. O sea: un error de lectura se
+  // disfraza de "no habia nada que borrar", el llamador inserta encima de lo que ya estaba, y el
+  // statement queda cargado dos veces. Es el camino que dejo 189 lineas viejas + 219 nuevas = 408
+  // en el United de agosto, con la mitad marcada como duplicado sospechoso.
+  const { data: comision, error: errLeerComision } = await admin
     .from("lineas_comision")
     .select("id, poliza_id, agente_id, oficina_id, regla_match")
     .eq("reporte_id", reporteId);
-  const { data: venta } = await admin.from("lineas_venta").select("id").eq("reporte_id", reporteId);
+  if (errLeerComision) throw new ReporteError(`Leyendo lineas_comision: ${errLeerComision.message}`);
+  const { data: venta, error: errLeerVenta } = await admin
+    .from("lineas_venta").select("id").eq("reporte_id", reporteId);
+  if (errLeerVenta) throw new ReporteError(`Leyendo lineas_venta: ${errLeerVenta.message}`);
 
   const idsComision = (comision ?? []).map((l) => l.id as string);
   const idsVenta = (venta ?? []).map((l) => l.id as string);
@@ -517,25 +526,37 @@ async function limpiarLineasPrevias(admin: SupabaseClient, reporteId: string): P
   // encontrar solo por número de póliza.
   for (const l of comision ?? []) {
     if (!REGLAS_MANUALES.has((l.regla_match as string) ?? "") || !l.agente_id || !l.poliza_id) continue;
-    await admin
+    // Si el rescate falla se para aqui. Seguir seria borrar la linea un segundo despues sin
+    // haber guardado a quien se le habia asignado a mano: el trabajo de una tarde, perdido y
+    // sin aviso.
+    const { error: errRescate } = await admin
       .from("polizas")
       .update({ agente_id: l.agente_id, oficina_id: l.oficina_id })
       .eq("id", l.poliza_id as string);
+    if (errRescate) {
+      throw new ReporteError(`Guardando la asignacion manual en el Book: ${errRescate.message}`);
+    }
   }
 
   // Las excepciones apuntan a las líneas, así que se van primero.
   for (const ids of chunk(idsComision, 200)) {
-    await admin.from("excepciones").delete().in("linea_comision_id", ids);
+    const { error } = await admin.from("excepciones").delete().in("linea_comision_id", ids);
+    if (error) throw new ReporteError(`Limpiando excepciones de comision: ${error.message}`);
   }
   for (const ids of chunk(idsVenta, 200)) {
-    await admin.from("excepciones").delete().in("linea_venta_id", ids);
+    const { error } = await admin.from("excepciones").delete().in("linea_venta_id", ids);
+    if (error) throw new ReporteError(`Limpiando excepciones de venta: ${error.message}`);
   }
   // Las lineas escritas a mano NO se borran: no estan en el archivo, asi que volver a leerlo no
   // las traeria de vuelta. La base ademas lo impide con un trigger, pero el filtro va igual —
   // depender de que la otra punta tire un error para hacer lo correcto es una mala forma de
   // tener razon.
-  await admin.from("lineas_comision").delete().eq("reporte_id", reporteId).neq("origen", "manual");
-  await admin.from("lineas_venta").delete().eq("reporte_id", reporteId);
+  const { error: errBorrarComision } = await admin
+    .from("lineas_comision").delete().eq("reporte_id", reporteId).neq("origen", "manual");
+  if (errBorrarComision) throw new ReporteError(`Limpiando lineas_comision: ${errBorrarComision.message}`);
+  const { error: errBorrarVenta } = await admin
+    .from("lineas_venta").delete().eq("reporte_id", reporteId);
+  if (errBorrarVenta) throw new ReporteError(`Limpiando lineas_venta: ${errBorrarVenta.message}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -1887,6 +1908,21 @@ Deno.serve(async (req: Request) => {
         if (insErr) throw new ReporteError(`Insertando lineas_costo: ${insErr.message}`);
       }
 
+      // La misma cuenta que en los statements de comision, y aqui no es hipotetica: el 7 de
+      // noviembre la pantalla de MVR llego a marcar 868 cargos por $5,014.08, el doble exacto
+      // de un archivo de 434 por $2,507.04.
+      const { count: cargosQueQuedaron, error: errContarCostos } = await admin
+        .from("lineas_costo")
+        .select("id", { count: "exact", head: true })
+        .eq("reporte_id", reporteId);
+      if (errContarCostos) throw new ReporteError(`Contando lineas_costo: ${errContarCostos.message}`);
+      if ((cargosQueQuedaron ?? 0) > batch.length) {
+        throw new ReporteError(
+          `El MVR quedo cargado dos veces: el archivo trae ${batch.length} cargos y en la base hay ` +
+          `${cargosQueQuedaron}. No se repartio nada. Borra el reporte y subilo de nuevo.`,
+        );
+      }
+
       await admin.from("reportes").update({ ...metaUpdate, total_lineas: batch.length }).eq("id", reporteId);
 
       // EL REPARTO VA POR TANDAS.
@@ -2106,11 +2142,43 @@ Deno.serve(async (req: Request) => {
         regla_match: clasificacionInicial(f).regla,
       }));
 
-      await limpiarLineasPrevias(admin, reporteId!);
+      // Estaba escrita dos veces seguidas. La segunda no hacia dano porque la primera ya habia
+      // dejado el reporte vacio, pero volvia a recorrer las lineas para nada.
       await limpiarLineasPrevias(admin, reporteId!);
       for (const b of chunk(batch, 500)) {
         const { error: insErr } = await admin.from("lineas_comision").insert(b);
         if (insErr) throw new ReporteError(`Insertando lineas_comision: ${insErr.message}`);
+      }
+
+      // SE CUENTA LO QUE QUEDO. Arturo, 8 de noviembre: "el statement de United de octubre le
+      // tuve que dar reprocesar en varias ocasiones porque no cargaba, lo cargaba mal, hasta que
+      // de momento funciono".
+      //
+      // Un reproceso tiene que REEMPLAZAR el statement, nunca sumarse al anterior. Arriba ya se
+      // mira el error de cada borrado, pero eso solo cubre los fallos que la base reporta. Esto
+      // cubre el resto: si al final hay mas lineas de las que trae el archivo, algo quedo de la
+      // vuelta anterior y el reporte vale el doble. Antes nadie lo comprobaba, y como mas abajo
+      // se escribe `total_lineas: batch.length`, el reporte juraba 192 mientras la tabla tenia
+      // 384 -- las dos pantallas en desacuerdo y ninguna quejandose.
+      //
+      // Falla y se queda a medias a proposito: un reporte en error se ve y se reintenta; uno
+      // cerrado con el doble de plata se le cobra a las oficinas.
+      // Se cuentan SOLO las que vinieron del archivo. Las escritas a mano no se borran al
+      // recargar -- no estan en el archivo, asi que volver a leerlo no las traeria de vuelta --
+      // y contarlas haria saltar la alarma en todo reporte que tenga una, que es justo el
+      // reporte al que mas cuidado hay que tenerle.
+      const { count: cuantasQuedaron, error: errContar } = await admin
+        .from("lineas_comision")
+        .select("id", { count: "exact", head: true })
+        .eq("reporte_id", reporteId)
+        .neq("origen", "manual");
+      if (errContar) throw new ReporteError(`Contando lineas_comision: ${errContar.message}`);
+      if ((cuantasQuedaron ?? 0) > batch.length) {
+        throw new ReporteError(
+          `El statement quedo cargado dos veces: el archivo trae ${batch.length} lineas y en la ` +
+          `base hay ${cuantasQuedaron} que no son manuales. No se cerro nada: el reporte queda en ` +
+          `error en vez de cerrado con el doble de plata. Borra el reporte y subilo de nuevo.`,
+        );
       }
 
       await admin.from("reportes").update({ ...metaUpdate, estado: "extraido", total_lineas: batch.length }).eq("id", reporteId);
