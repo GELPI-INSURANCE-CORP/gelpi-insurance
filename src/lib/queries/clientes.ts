@@ -95,36 +95,81 @@ export async function actualizarPoliza(id: string, cambios: EdicionPoliza, campo
   if (e2) throw e2;
 }
 
+// Buscar un cliente que YA EXISTE, para no crear otro con el mismo nombre.
+//
+// El alta manual creaba un cliente nuevo siempre, sin mirar. Dar de alta la segunda poliza de
+// alguien que ya estaba duplicaba la ficha — y todo el cruce de este sistema va POR NOMBRE DE
+// CLIENTE. O sea que el formulario fabricaba los "varios clientes con el mismo nombre" que
+// despues frenan la asignacion de un MVR o de una comision. Hay 94 nombres repetidos en la base
+// y el formulario se ha usado 199 veces.
+export async function buscarClientes(texto: string) {
+  const q = texto.trim();
+  if (q.length < 2) return [];
+  const { data, error } = await supabase
+    .from("clientes")
+    .select("id, nombre, telefono, email, direccion")
+    .ilike("nombre", `%${q}%`)
+    .order("nombre")
+    .limit(8);
+  if (error) throw error;
+  return data ?? [];
+}
+
 export interface AltaManual {
+  // Si viene cliente_id, se usa ESE cliente y no se crea ninguno. Si viene vacio, se crea uno
+  // con el nombre escrito. La pantalla decide cual de los dos, pero el que elige es el usuario:
+  // adivinar "este nombre se parece, debe ser el mismo" es como se juntan dos personas distintas
+  // en una sola ficha, y eso es peor que tener dos fichas.
+  cliente_id?: string;
   cliente_nombre: string;
   telefono: string;
   email: string;
+  direccion: string;
   numero_poliza: string;
   aseguradora_id: string;
   ramo: string;
   agente_id: string;
   oficina_id: string;
   fecha_vigencia: string;
+  fecha_vencimiento: string;
   prima: number;
+  estado: string;
+  notas: string;
 }
 
 export async function altaManualClientePoliza(input: AltaManual) {
-  const { data: cliente, error: e1 } = await supabase
-    .from("clientes")
-    .insert({ nombre: input.cliente_nombre, telefono: input.telefono, email: input.email })
-    .select("id")
-    .single();
-  if (e1) throw e1;
+  let clienteId = input.cliente_id ?? "";
+
+  if (!clienteId) {
+    const { data: cliente, error: e1 } = await supabase
+      .from("clientes")
+      .insert({
+        nombre: input.cliente_nombre,
+        telefono: input.telefono || null,
+        email: input.email || null,
+        direccion: input.direccion || null,
+      })
+      .select("id")
+      .single();
+    if (e1) throw e1;
+    clienteId = cliente.id;
+  }
 
   const { error: e2 } = await supabase.from("polizas").insert({
-    cliente_id: cliente.id,
+    cliente_id: clienteId,
     numero_poliza: input.numero_poliza,
     aseguradora_id: input.aseguradora_id,
     ramo: input.ramo,
     agente_id: input.agente_id,
     oficina_id: input.oficina_id,
     fecha_vigencia: input.fecha_vigencia || null,
+    fecha_vencimiento: input.fecha_vencimiento || null,
     prima: input.prima || null,
+    // Faltaba, y no es un detalle: sin esto no se podia dar de alta una poliza CANCELADA, que es
+    // justo el caso que el Book no trae nunca (es un export de polizas activas) y el que deja a
+    // los chargebacks sin dueño.
+    estado: input.estado || "activa",
+    notas: input.notas.trim() || null,
     origen: "alta_manual",
   });
   if (e2) throw e2;
