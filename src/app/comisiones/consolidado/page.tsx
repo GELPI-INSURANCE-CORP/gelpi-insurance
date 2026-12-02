@@ -232,7 +232,7 @@ function Contenido() {
                 className="h-8 w-64"
               />
               <Select value={oficina} onChange={setOficina} options={[{ value: "", label: "Todas las oficinas" }, ...opciones.oficinas.map((o) => ({ value: o, label: o }))]} className="h-8" />
-              <Select value={agente} onChange={setAgente} options={[{ value: "", label: "Todos los agentes" }, ...opciones.agentes.map((a) => ({ value: a, label: a }))]} className="h-8" />
+              <Select value={agente} onChange={setAgente} options={[{ value: "", label: "All agents" }, ...opciones.agentes.map((a) => ({ value: a, label: a }))]} className="h-8" />
               <Select value={compania} onChange={setCompania} options={[{ value: "", label: "Todas las compañías" }, ...opciones.companias.map((c) => ({ value: c, label: c }))]} className="h-8" />
               <label className="flex items-center gap-1.5 text-[12px] text-muted">
                 <input type="checkbox" checked={soloPendientes} onChange={(e) => setSoloPendientes(e.target.checked)} />

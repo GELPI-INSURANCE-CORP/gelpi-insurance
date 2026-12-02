@@ -70,10 +70,10 @@ export default function BorrarStatement({
           setError(null);
           setAbierto(true);
         }}
-        title="Sacar este statement del sistema para volver a subirlo"
+        title="Take this statement out of the system so it can be uploaded again"
       >
         <Trash2 className="w-3.5 h-3.5" />
-        Borrar statement
+        Delete statement
       </Button>
 
       <Modal open={abierto} onClose={() => setAbierto(false)} title="Delete the statement">

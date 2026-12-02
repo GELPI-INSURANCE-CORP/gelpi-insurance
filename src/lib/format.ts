@@ -2,10 +2,10 @@ export const money = (n: number | null | undefined) =>
   (n ?? 0).toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const fecha = (d: string | null | undefined) =>
-  d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("es-US", { year: "numeric", month: "short", day: "numeric" }) : "—";
+  d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : "—";
 
 export const fechaHora = (d: string | null | undefined) =>
-  d ? new Date(d).toLocaleString("es-US", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
+  d ? new Date(d).toLocaleString("en-US", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
 
 export const pct = (n: number | null | undefined) => `${Math.round(n ?? 0)}%`;
 
@@ -54,8 +54,8 @@ export const ESTADOS_LINEA: Record<string, { label: string; tone: "ok" | "warn" 
 // con un período que el parser no supo reconocer, y mostrarlos como vinieron es lo único honesto
 // — inventarles un mes sería peor que dejarlos raros a la vista.
 const MESES_LARGOS = [
-  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
-  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
 ];
 
 export function etiquetaPeriodo(periodo: string | null | undefined): string | null {

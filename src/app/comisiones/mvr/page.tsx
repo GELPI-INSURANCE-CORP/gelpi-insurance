@@ -600,7 +600,7 @@ function MvrContenido() {
               setAgenteSel(v);
               setElegidos(new Set());
             }}
-            options={[{ value: "", label: "Todos los agentes" }, ...agentesEnArchivo.map((a) => ({ value: a, label: a }))]}
+            options={[{ value: "", label: "All agents" }, ...agentesEnArchivo.map((a) => ({ value: a, label: a }))]}
             className="w-52"
           />
         </div>

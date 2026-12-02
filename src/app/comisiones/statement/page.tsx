@@ -545,7 +545,7 @@ function StatementContent() {
   async function onReprocesar() {
     if (!data) return;
     const ok = window.confirm(
-      `Esto borra las ${data.reporte.total_lineas || 0} línea(s) ya extraídas de "${data.reporte.nombre_archivo}" y vuelve a leer el archivo desde cero. ¿Continuar?`
+      `This deletes the ${data.reporte.total_lineas || 0} line(s) already read from "${data.reporte.nombre_archivo}" and reads the file again from scratch. Continue?`
     );
     if (!ok) return;
     setReprocesando(true);
@@ -768,7 +768,7 @@ function StatementContent() {
         <Kpi
           label="Approved"
           value={money(totales.montoAprobado)}
-          sub={`${totales.countAprobado} línea${totales.countAprobado === 1 ? "" : "s"} · ya tienen agente`}
+          sub={`${totales.countAprobado} línea${totales.countAprobado === 1 ? "" : "s"} · already have an agent`}
           tone="ok"
           destacado
           compact
@@ -776,7 +776,7 @@ function StatementContent() {
         <Kpi
           label="Pending"
           value={money(totales.montoPendiente)}
-          sub={`${totales.countPendiente} línea${totales.countPendiente === 1 ? "" : "s"} · necesitan una decisión`}
+          sub={`${totales.countPendiente} línea${totales.countPendiente === 1 ? "" : "s"} · need a decision`}
           tone="warn"
           destacado
           compact
@@ -784,7 +784,7 @@ function StatementContent() {
         <Kpi
           label="Unassigned"
           value={money(totales.montoSinAsignar)}
-          sub={`${totales.countSinAsignar} línea${totales.countSinAsignar === 1 ? "" : "s"} · el sistema no las reconoció`}
+          sub={`${totales.countSinAsignar} línea${totales.countSinAsignar === 1 ? "" : "s"} · the system did not recognize them`}
           tone="bad"
           destacado
           compact
@@ -826,8 +826,8 @@ function StatementContent() {
               {money(data.lineas.filter((l) => l.grupo !== "excluida").reduce((s, l) => s + l.monto, 0))}
             </span>
             <span className="text-muted">
-              · {data.lineas.filter((l) => l.grupo !== "excluida").length} líneas
-              {data.countExcluida > 0 && ` · ${data.countExcluida} fuera del statement`}
+              · {data.lineas.filter((l) => l.grupo !== "excluida").length} lines
+              {data.countExcluida > 0 && ` · ${data.countExcluida} outside the statement`}
             </span>
           </div>
         </div>
@@ -856,8 +856,8 @@ function StatementContent() {
       <Card className="flex flex-col">
         <CardHead
           title="Statement lines"
-          subtitle={`${lineasFiltradas.length} de ${data.lineas.length} línea(s)${
-            selectedIds.size > 0 ? ` · ${selectedIds.size} seleccionada(s)` : ""
+          subtitle={`${lineasFiltradas.length} of ${data.lineas.length} line(s)${
+            selectedIds.size > 0 ? ` · ${selectedIds.size} selected` : ""
           }`}
           actions={
             <>
@@ -932,7 +932,7 @@ function StatementContent() {
               en cero al lado de los otros tres hace pensar que falta hacer algo con él. */}
           {totales.countExcluida > 0 && (
             <Chip active={filtro === "excluida"} onClick={() => setFiltro("excluida")}>
-              Fuera del statement ({totales.countExcluida})
+              Outside the statement ({totales.countExcluida})
             </Chip>
           )}
           <div className="flex-1" />
@@ -951,7 +951,7 @@ function StatementContent() {
           <Select
             value={agenteFiltro}
             onChange={setAgenteFiltro}
-            options={[{ value: "", label: "Todos los agentes" }, ...agentesDelStatement]}
+            options={[{ value: "", label: "All agents" }, ...agentesDelStatement]}
             className="w-52"
           />
         </div>
