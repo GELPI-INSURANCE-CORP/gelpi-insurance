@@ -1959,9 +1959,16 @@ Deno.serve(async (req: Request) => {
         .eq("reporte_id", reporteId);
       if (errContarCostos) throw new ReporteError(`Contando lineas_costo: ${errContarCostos.message}`);
       if ((cargosQueQuedaron ?? 0) > batch.length) {
+        // Se vacia antes de fallar, por lo mismo que en los statements de comision: una guardia
+        // que detecta el problema y deja al usuario sin salida es peor que no detectarlo.
+        const { error: errLimpiar } = await admin
+          .from("lineas_costo").delete().eq("reporte_id", reporteId);
         throw new ReporteError(
-          `El MVR quedo cargado dos veces: el archivo trae ${batch.length} cargos y en la base hay ` +
-          `${cargosQueQuedaron}. No se repartio nada. Borra el reporte y subilo de nuevo.`,
+          `El MVR quedo cargado dos veces: el archivo trae ${batch.length} cargos y en la base ` +
+          `habia ${cargosQueQuedaron}. No se repartio nada. ` +
+          (errLimpiar
+            ? `Y tampoco se pudo vaciar el reporte (${errLimpiar.message}): hay que borrarlo a mano.`
+            : `El reporte ya quedo vacio, asi que podes volver a subir el archivo y listo.`),
         );
       }
 
@@ -2216,10 +2223,25 @@ Deno.serve(async (req: Request) => {
         .neq("origen", "manual");
       if (errContar) throw new ReporteError(`Contando lineas_comision: ${errContar.message}`);
       if ((cuantasQuedaron ?? 0) > batch.length) {
+        // SE LIMPIA ANTES DE FALLAR.
+        //
+        // Esta guardia detectaba el desastre y despues te lo dejaba encima: las lineas de mas se
+        // quedaban en la tabla, el reporte quedaba en 'error', y el mensaje decia "borra el
+        // reporte y subilo de nuevo" -- que el 2 de diciembre era justo lo unico que no
+        // funcionaba, porque borrar un statement grande se moria a los 8 segundos. Arturo perdio
+        // la mañana atrapado entre una guardia mia y un timeout mio.
+        //
+        // Detectar un problema y dejar al usuario sin salida es peor que no detectarlo. Ahora se
+        // vacia el reporte antes de fallar: queda en error pero LIMPIO, y volver a subirlo
+        // alcanza. Un callejon sin salida se convierte en un reintento.
+        const { error: errLimpiar } = await admin
+          .from("lineas_comision").delete().eq("reporte_id", reporteId).neq("origen", "manual");
         throw new ReporteError(
           `El statement quedo cargado dos veces: el archivo trae ${batch.length} lineas y en la ` +
-          `base hay ${cuantasQuedaron} que no son manuales. No se cerro nada: el reporte queda en ` +
-          `error en vez de cerrado con el doble de plata. Borra el reporte y subilo de nuevo.`,
+          `base habia ${cuantasQuedaron} que no son manuales. No se cerro nada. ` +
+          (errLimpiar
+            ? `Y tampoco se pudo vaciar el reporte (${errLimpiar.message}): hay que borrarlo a mano.`
+            : `El reporte ya quedo vacio, asi que podes volver a subir el archivo y listo.`),
         );
       }
 
