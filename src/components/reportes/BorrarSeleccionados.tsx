@@ -49,7 +49,7 @@ export default function BorrarSeleccionados({
 
   async function borrar() {
     if (!motivo.trim()) {
-      setError("Escribí por qué los estás borrando. Queda guardado.");
+      setError("Write why you are deleting them. It gets saved.");
       return;
     }
     setBorrando(true);
@@ -123,16 +123,16 @@ export default function BorrarSeleccionados({
           setError(null);
           setAbierto(true);
         }}
-        title="Sacar del sistema los statements marcados"
+        title="Take the ticked statements out of the system"
       >
         <Trash2 className="h-3.5 w-3.5" />
-        Borrar {reportes.length === 1 ? "el statement" : `los ${reportes.length}`}
+        Delete {reportes.length === 1 ? "the statement" : `the ${reportes.length}`}
       </Button>
 
       <Modal
         open={abierto}
         onClose={cerrar}
-        title={reportes.length === 1 ? "Borrar el statement" : `Borrar ${reportes.length} statements`}
+        title={reportes.length === 1 ? "Delete the statement" : `Delete ${reportes.length} statements`}
       >
         <div className="flex flex-col gap-3 text-[13px]">
           <div className="flex items-start gap-2 rounded-lg border border-bad-fg/30 bg-bad-bg px-3 py-2.5 text-bad-fg">
@@ -152,12 +152,12 @@ export default function BorrarSeleccionados({
           </ul>
 
           <label className="flex flex-col gap-1.5">
-            <span className="text-muted">¿Por qué los estás borrando?</span>
+            <span className="text-muted">Why are you deleting them?</span>
             <TextArea
               rows={3}
               value={motivo}
               onChange={(e) => setMotivo(e.target.value)}
-              placeholder="Ej.: me equivoqué de archivo, el statement venía incompleto, la aseguradora lo reemplazó…"
+              placeholder="E.g.: I picked the wrong file, the statement came in incomplete, the carrier replaced it…"
             />
           </label>
 
@@ -171,13 +171,13 @@ export default function BorrarSeleccionados({
 
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={cerrar} disabled={borrando}>
-              {error ? "Cerrar" : "Cancelar"}
+              {error ? "Close" : "Cancel"}
             </Button>
             {/* Con un error en pantalla, "Borrar" vuelve a intentar lo que quedo, y por eso sigue
                 disponible. Lo que no puede pasar es que el usuario cierre sin haber visto por que
                 fallo: de eso se encarga `cerrar`, que refresca recien al salir. */}
             <Button variant="primary" onClick={borrar} disabled={borrando || !motivo.trim()}>
-              {borrando ? "Borrando…" : error ? "Reintentar" : "Borrar"}
+              {borrando ? "Deleting…" : error ? "Retry" : "Delete"}
             </Button>
           </div>
         </div>

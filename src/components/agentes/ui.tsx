@@ -342,18 +342,18 @@ export function Pagination({
   return (
     <div className="flex items-center justify-between px-4 py-2.5 border-t border-border flex-wrap gap-2">
       <div className="text-xs text-muted">
-        Mostrando {from}–{to} de {total} · {pageSize} por página
+        Showing {from}–{to} of {total} · {pageSize} per page
       </div>
       <div className="flex items-center gap-2">
         <Button size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>
           <ChevronLeft className="w-3.5 h-3.5" />
-          Anterior
+          Previous
         </Button>
         <span className="text-xs text-muted">
           {page} / {totalPages}
         </span>
         <Button size="sm" disabled={page >= totalPages} onClick={() => onChange(page + 1)}>
-          Siguiente
+          Next
           <ChevronRight className="w-3.5 h-3.5" />
         </Button>
       </div>

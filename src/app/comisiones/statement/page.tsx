@@ -50,7 +50,7 @@ const FILAS_POR_PAGINA_OPCIONES = [
   { value: "100", label: "100" },
   { value: "500", label: "500" },
   { value: "1000", label: "1000" },
-  { value: "todas", label: "Todas" },
+  { value: "todas", label: "All" },
 ];
 
 function StatementContent() {
@@ -671,7 +671,7 @@ function StatementContent() {
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/comisiones/subir/"
-            title="Volver a Comisiones"
+            title="Back to Commissions"
             className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg border border-border text-muted hover:bg-background hover:text-foreground"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -687,7 +687,7 @@ function StatementContent() {
         <div className="flex items-center gap-2 flex-shrink-0">
           {reporte.estado === "cerrado" ? (
             <Button variant="secondary" onClick={onReabrir} disabled={cerrando}>
-              {cerrando ? "Reabriendo…" : "Reabrir"}
+              {cerrando ? "Reopening…" : "Reopen"}
             </Button>
           ) : (
             <Button
@@ -701,7 +701,7 @@ function StatementContent() {
               }
             >
               <Check className="w-3.5 h-3.5" />
-              {cerrando ? "Finalizando…" : "Finalizar"}
+              {cerrando ? "Closing…" : "Close the month"}
             </Button>
           )}
           <Button
@@ -711,7 +711,7 @@ function StatementContent() {
             title="Deletes the lines already extracted and reads the file again from scratch"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            {reprocesando ? "Reprocesando…" : "Reprocesar"}
+            {reprocesando ? "Reprocessing…" : "Reprocess"}
           </Button>
           {/* Al lado de Reprocesar porque son las dos salidas cuando un archivo salió mal, pero
               hacen cosas distintas: reprocesar vuelve a leer el mismo archivo, borrar lo saca
@@ -855,7 +855,7 @@ function StatementContent() {
           actions={
             <>
               <Button size="sm" variant="secondary" disabled={!puedeConfirmarLote || bulkBusy} onClick={confirmarSeleccionadas}>
-                Confirmar sugeridas
+                Confirm the suggested ones
               </Button>
               <Button
                 size="sm"
@@ -863,7 +863,7 @@ function StatementContent() {
                 disabled={selectedIds.size === 0 || bulkBusy}
                 onClick={() => setAsignandoLote((v) => !v)}
               >
-                Asignar agente a seleccionadas
+                Assign an agent to the selected ones
               </Button>
               {/* Arriba y no solo en la fila: la columna de acciones es la última de una tabla más
                   ancha que la pantalla, así que el botón quedaba fuera del borde y había que
@@ -876,18 +876,18 @@ function StatementContent() {
                 onClick={() => abrirAjuste(seleccionadasConExcepcion)}
                 title="Marcar las seleccionadas como cargo de la agencia (MVR, ajustes, fees)"
               >
-                No es de nadie / MVR
+                Nobody's / MVR
               </Button>
               {/* Agregar a mano lo que el archivo no trajo. Va al lado de exportar porque son
                   las dos cosas que se hacen con el statement ya revisado: completarlo y
                   mandarlo. */}
               <Button size="sm" variant="secondary" onClick={() => { setErrorLinea(null); setAgregandoLinea(true); }}>
                 <Plus size={14} />
-                Agregar línea a mano
+                Add a line by hand
               </Button>
               <Button size="sm" variant="ghost" onClick={exportarCsv} disabled={lineasFiltradas.length === 0}>
                 <Download className="w-3.5 h-3.5" />
-                Exportar a CSV
+                Export to CSV
               </Button>
             </>
           }
@@ -910,16 +910,16 @@ function StatementContent() {
         <div className="flex flex-wrap items-center gap-2 p-3 border-b border-border">
           <Input value={busqueda} onChange={setBusqueda} placeholder="Search by insured or policy…" className="w-64" />
           <Chip active={filtro === "todas"} onClick={() => setFiltro("todas")}>
-            Todas ({lineasDelAgente.length})
+            All ({lineasDelAgente.length})
           </Chip>
           <Chip active={filtro === "aprobado"} onClick={() => setFiltro("aprobado")}>
-            Aprobadas ({totales.countAprobado})
+            Approved ({totales.countAprobado})
           </Chip>
           <Chip active={filtro === "pendiente"} onClick={() => setFiltro("pendiente")}>
-            Pendientes ({totales.countPendiente})
+            Pending ({totales.countPendiente})
           </Chip>
           <Chip active={filtro === "sin_asignar"} onClick={() => setFiltro("sin_asignar")}>
-            Sin asignar ({totales.countSinAsignar})
+            Unassigned ({totales.countSinAsignar})
           </Chip>
           {/* El chip de excluidas solo aparece si hay alguna: es un caso poco frecuente y un chip
               en cero al lado de los otros tres hace pensar que falta hacer algo con él. */}
@@ -1354,7 +1354,7 @@ function PeriodoInline({ reporte, onActualizado }: { reporte: Reporte; onActuali
         autoFocus
       />
       <Button size="sm" variant="primary" onClick={guardar} disabled={guardando}>
-        {guardando ? "Guardando…" : "Guardar"}
+        {guardando ? "Saving…" : "Save"}
       </Button>
       <Button size="sm" variant="secondary" onClick={() => setEditando(false)} disabled={guardando}>
         Cancelar

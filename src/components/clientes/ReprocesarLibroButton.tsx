@@ -21,8 +21,8 @@ import { porQue } from "@/lib/errores";
 
 const FASES: Record<string, string> = {
   subido: "Archivo recibido, esperando a la IA…",
-  extrayendo: "La IA está leyendo el libro…",
-  extraido: "Estructurando clientes y pólizas…",
+  extrayendo: "The AI is reading the Book…",
+  extraido: "Structuring clients and policies…",
   matcheado: "Aplicando cambios al libro…",
   cerrado: "Libro actualizado.",
 };
@@ -76,12 +76,12 @@ export default function ReprocesarLibroButton({ onDone }: { onDone: () => void }
   async function onReprocesar() {
     if (!libro) return;
     setFase("procesando");
-    setMensaje("Volviendo a leer el libro…");
+    setMensaje("Reading the Book again…");
     try {
       await reprocesarReporte(libro.id);
     } catch (e) {
       setFase("error");
-      setMensaje(porQue(e, "No se pudo reprocesar el libro."));
+      setMensaje(porQue(e, "Could not reprocess the Book."));
     }
   }
 
@@ -98,7 +98,7 @@ export default function ReprocesarLibroButton({ onDone }: { onDone: () => void }
         title={`Vuelve a leer "${libro.nombre_archivo}", el último libro subido, sin tener que subirlo otra vez`}
       >
         {ocupado ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
-        {ocupado ? "Reprocesando…" : "Reprocesar libro"}
+        {ocupado ? "Reprocessing…" : "Reprocess the Book"}
       </Button>
       {fase !== "idle" && mensaje && (
         <Banner tone={fase === "error" ? "bad" : "info"}>{mensaje}</Banner>

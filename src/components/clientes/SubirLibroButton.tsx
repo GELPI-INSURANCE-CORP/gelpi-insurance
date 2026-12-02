@@ -17,16 +17,16 @@ export interface SubirLibroLabels {
 }
 
 export const LABELS_ABB: SubirLibroLabels = {
-  boton: "Subir libro desde archivo",
-  titulo: "Subí el libro de clientes (Excel, CSV o PDF); la IA lo estructura y actualiza el Active Business Book",
+  boton: "Upload the Book from a file",
+  titulo: "Upload the client book (Excel, CSV or PDF); the AI structures it and updates the Active Business Book",
   fasesPorEstado: {
-    subido: "Archivo recibido, esperando a la IA…",
-    extrayendo: "La IA está leyendo el libro…",
-    extraido: "Estructurando clientes y pólizas…",
-    matcheado: "Aplicando cambios al libro…",
-    cerrado: "Libro actualizado.",
+    subido: "File received, waiting on the AI…",
+    extrayendo: "The AI is reading the Book…",
+    extraido: "Structuring clients and policies…",
+    matcheado: "Applying the changes to the Book…",
+    cerrado: "Book updated.",
   },
-  listo: (r) => `Libro actualizado: ${r.total_ok ?? r.total_lineas ?? 0} pólizas procesadas.`,
+  listo: (r) => `Book updated: ${r.total_ok ?? r.total_lineas ?? 0} policies processed.`,
 };
 
 export default function SubirLibroButton({
@@ -72,7 +72,7 @@ export default function SubirLibroButton({
     if (!file) return;
     if (requiereAseguradora && !aseguradoraId) {
       setFase("error");
-      setMensaje("Elegí la aseguradora antes de subir el archivo.");
+      setMensaje("Pick the carrier before uploading the file.");
       return;
     }
     setFase("subiendo");
@@ -86,11 +86,11 @@ export default function SubirLibroButton({
     } catch (e) {
       if (e instanceof DuplicadoError && e.reporte && esReporteReintentable(e.reporte)) {
         setFase("error");
-        setMensaje("Ese archivo ya se había subido pero no terminó de procesarse.");
+        setMensaje("That file was already uploaded but never finished processing.");
         setReintentableId(e.reporte.id);
       } else {
         setFase("error");
-        setMensaje(e instanceof DuplicadoError ? "Ese archivo ya se subió antes (idéntico)." : porQue(e, "No se pudo subir el archivo."));
+        setMensaje(e instanceof DuplicadoError ? "That file was already uploaded before (identical)." : porQue(e, "No se pudo subir el archivo."));
       }
     } finally {
       if (inputRef.current) inputRef.current.value = "";
@@ -107,7 +107,7 @@ export default function SubirLibroButton({
       setFase("procesando");
       setMensaje(labels.fasesPorEstado.subido ?? "Archivo recibido, esperando a la IA…");
     } catch (e) {
-      setMensaje(porQue(e, "No se pudo reintentar la extracción."));
+      setMensaje(porQue(e, "Could not retry the extraction."));
     } finally {
       setReintentando(false);
     }

@@ -10,8 +10,8 @@ export const fechaHora = (d: string | null | undefined) =>
 export const pct = (n: number | null | undefined) => `${Math.round(n ?? 0)}%`;
 
 export const RAMOS: Record<string, string> = {
-  auto: "Auto", hogar: "Hogar", comercial: "Comercial", motocicleta: "Motocicleta", bote: "Bote",
-  inquilinos: "Inquilinos", inundacion: "Inundación", umbrella: "Umbrella", vida: "Vida", otro: "Otro",
+  auto: "Auto", hogar: "Home", comercial: "Commercial", motocicleta: "Motorcycle", bote: "Boat",
+  inquilinos: "Renters", inundacion: "Flood", umbrella: "Umbrella", vida: "Life", otro: "Other",
 };
 
 // El tipo de transacción se muestra en inglés porque así viene en los statements de las
@@ -27,24 +27,24 @@ export const TIPOS_TRANSACCION: Record<string, string> = {
 };
 
 export const TIPOS_REPORTE: Record<string, string> = {
-  comision_aseguradora: "Statement de comisiones", venta_interna: "Reporte de ventas (interno)", bono_contingencia: "Bono / contingencia",
-  actualizacion_abb: "Active Business Book", produccion: "Producción / nuevo negocio", cancelaciones: "Cancelaciones y pendientes",
-  renovaciones: "Renovaciones", chargebacks: "Chargebacks y ajustes", resumen_anual: "Resumen anual (1099)",
-  mvr: "Cargos por MVR", cotizaciones: "Cotizaciones (QuoteReport)", otro: "Otro",
+  comision_aseguradora: "Commission statement", venta_interna: "Sales report (internal)", bono_contingencia: "Bonus / contingency",
+  actualizacion_abb: "Active Business Book", produccion: "Production / new business", cancelaciones: "Cancellations and pending",
+  renovaciones: "Renewals", chargebacks: "Chargebacks and adjustments", resumen_anual: "Year-end summary (1099)",
+  mvr: "MVR charges", cotizaciones: "Quotes (QuoteReport)", otro: "Other",
 };
 
 export const ESTADOS_LINEA: Record<string, { label: string; tone: "ok" | "warn" | "bad" | "info" | "neutral" | "brand" }> = {
-  pendiente: { label: "Pendiente", tone: "neutral" },
-  conciliado_auto: { label: "Conciliado automático", tone: "ok" },
-  conciliado_confirmado: { label: "Conciliado (confirmado)", tone: "ok" },
-  mismatch: { label: "Revisar el agente", tone: "warn" },
-  sin_identificar: { label: "Sin identificar", tone: "bad" },
+  pendiente: { label: "Pending", tone: "neutral" },
+  conciliado_auto: { label: "Matched automatically", tone: "ok" },
+  conciliado_confirmado: { label: "Matched (confirmed)", tone: "ok" },
+  mismatch: { label: "Check the agent", tone: "warn" },
+  sin_identificar: { label: "Unidentified", tone: "bad" },
   // "En espera" no decía de qué. Son cancelaciones o chargebacks cuya línea original el sistema no
   // encontró en ningún statement anterior: no hay nada que esperar, hay que decidir de quién es.
-  en_espera: { label: "Cancelación sin original", tone: "warn" },
-  duplicado_sospechoso: { label: "Duplicado sospechoso", tone: "neutral" },
-  descartado: { label: "Fuera del statement", tone: "neutral" },
-  cuenta_casa: { label: "Cuenta de la casa", tone: "brand" },
+  en_espera: { label: "Cancellation with no original", tone: "warn" },
+  duplicado_sospechoso: { label: "Suspected duplicate", tone: "neutral" },
+  descartado: { label: "Off the statement", tone: "neutral" },
+  cuenta_casa: { label: "House account", tone: "brand" },
 };
 
 // El período de un statement se guarda como YYYY-MM (ver 20260927000005), que es lo correcto

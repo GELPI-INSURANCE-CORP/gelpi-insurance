@@ -35,7 +35,7 @@ export default function BorrarStatement({
 
   async function borrar() {
     if (!motivo.trim()) {
-      setError("Escribí por qué lo estás borrando. Queda guardado.");
+      setError("Write why you are deleting it. It gets saved.");
       return;
     }
     setBorrando(true);
@@ -87,12 +87,12 @@ export default function BorrarStatement({
           </div>
 
           <label className="flex flex-col gap-1.5">
-            <span className="text-muted">¿Por qué lo estás borrando?</span>
+            <span className="text-muted">Why are you deleting it?</span>
             <TextArea
               rows={3}
               value={motivo}
               onChange={(e) => setMotivo(e.target.value)}
-              placeholder="Ej.: se subió el archivo equivocado, el statement venía incompleto, la aseguradora lo reemplazó…"
+              placeholder="E.g.: the wrong file was uploaded, the statement came in incomplete, the carrier replaced it…"
             />
           </label>
 
@@ -109,7 +109,7 @@ export default function BorrarStatement({
               Cancelar
             </Button>
             <Button variant="primary" onClick={borrar} disabled={borrando || !motivo.trim()}>
-              {borrando ? "Borrando…" : "Borrar statement"}
+              {borrando ? "Deleting…" : "Delete statement"}
             </Button>
           </div>
         </div>
