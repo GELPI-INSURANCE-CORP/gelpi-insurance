@@ -1403,7 +1403,49 @@ Deno.serve(async (req: Request) => {
       return json({ error: msg }, 500);
     }
 
-    await admin.from("reportes").update({ estado: "extrayendo", error: null }).eq("id", reporteId);
+    // EL REPORTE SE RECLAMA, NO SE ANUNCIA.
+    //
+    // Arturo, 2 de diciembre: el statement de GEICO de noviembre entro TRES veces -- 936 x 3 =
+    // 2808 lineas en un solo reporte.
+    //
+    // Esta linea existia, pero solo ESCRIBIA 'extrayendo'. Nadie leia ese estado antes de
+    // arrancar, asi que dos clics en "Reintentar extraccion" lanzaban dos extracciones del mismo
+    // reporte EN PARALELO. Y entonces el orden se entrelaza:
+    //
+    //     corrida A: borra (vacio)   -> inserta 936
+    //     corrida B: borra (vacio, porque A todavia no habia insertado) -> inserta 936
+    //     corrida C: borra (vacio, idem) -> inserta 936                  = 2808
+    //
+    // Por eso el chequeo de error del borrado nunca salto: cada borrado SI funciono, solo que
+    // sobre una tabla que todavia estaba vacia. La guardia que cuenta las lineas al final fue
+    // la que lo atrapo, y eso es una red, no una solucion: atrapa el desastre despues de que
+    // ya pasó, y deja el reporte roto para que alguien lo borre a mano.
+    //
+    // Ahora el reporte se RECLAMA con un update condicional, que es atomico: la primera corrida
+    // se lo lleva y las demas no encuentran fila que actualizar y se van. Sin candados nuevos ni
+    // tablas nuevas, solo leyendo el estado que ya se escribia.
+    //
+    // LA VALVULA DE ESCAPE son los 15 minutos. Si una corrida se muere a mitad -- la Edge
+    // Function tiene su propio wall-clock y OpenAI puede colgarse -- el reporte quedaria
+    // marcado 'extrayendo' para siempre y nadie podria volver a subirlo nunca. Pasados 15
+    // minutos se da por abandonada y se puede reclamar de nuevo. 15 porque el techo de la
+    // llamada a OpenAI son 10.
+    const haceRato = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+    const { data: reclamado, error: errReclamo } = await admin
+      .from("reportes")
+      .update({ estado: "extrayendo", error: null })
+      .eq("id", reporteId)
+      .or(`estado.neq.extrayendo,updated_at.lt.${haceRato}`)
+      .select("id");
+    if (errReclamo) throw new ReporteError(`Reclamando el reporte: ${errReclamo.message}`);
+    if (!reclamado || reclamado.length === 0) {
+      return json({
+        error:
+          "Ese archivo ya se esta procesando ahora mismo. Espera a que termine -- si lo mandas " +
+          "de nuevo, las dos corridas se pisan y el statement queda cargado dos veces. Si lleva " +
+          "mas de 15 minutos trabado, volve a intentarlo y se retoma.",
+      }, 409);
+    }
 
     // 2. Descargar archivo
     const { data: fileBlob, error: dlErr } = await admin.storage.from("reportes").download(reporte.storage_path);
