@@ -29,6 +29,20 @@ export default function BorrarSeleccionados({
   const [borrando, setBorrando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [progreso, setProgreso] = useState<string | null>(null);
+  // Queda pendiente refrescar la lista hasta que el usuario cierre el modal. Refrescar en el
+  // momento del error desmonta este componente y se lleva el mensaje puesto.
+  const [hayQueRefrescar, setHayQueRefrescar] = useState(false);
+
+  // Cerrar es el unico sitio desde el que se refresca cuando hubo un error: para entonces el
+  // mensaje ya se leyo, y da igual que el componente desaparezca.
+  function cerrar() {
+    if (borrando) return;
+    setAbierto(false);
+    if (hayQueRefrescar) {
+      setHayQueRefrescar(false);
+      onBorrado();
+    }
+  }
 
   const totalLineas = reportes.reduce((s, r) => s + r.lineas, 0);
 
@@ -64,7 +78,26 @@ export default function BorrarSeleccionados({
         `Se borraron ${reportes.length - fallados.length} de ${reportes.length}. No se pudo con:\n` +
           fallados.join("\n")
       );
-      onBorrado();
+      // AQUI NO SE LLAMA A onBorrado(), Y ESA ES LA CORRECCION.
+      //
+      // Arturo, 2 de diciembre: "no puedo borrar un statement que subi por error... el modal se
+      // cierra y no dice nada". El mensaje SI se guardaba -- el problema era lo que venia justo
+      // despues.
+      //
+      // onBorrado() limpia la seleccion en la pantalla de arriba (setSeleccionados(new Set())),
+      // y este boton solo existe MIENTRAS haya algo seleccionado. Asi que la secuencia era:
+      //
+      //     setError(mensaje)  ->  onBorrado()  ->  se limpia la seleccion
+      //     ->  la barra de acciones se desmonta  ->  el componente desaparece
+      //     ->  y el mensaje de error se va con el
+      //
+      // Se guardaba el error y acto seguido se destruia el sitio donde se iba a leer. Desde
+      // afuera: el modal se cierra y no pasa nada. Peor que un error: un fallo disfrazado de
+      // exito, que fue exactamente lo que lo mando a borrar el reporte a mano desde la base.
+      //
+      // Ahora el refresco espera a que cierre el modal (ver `cerrar`), que es cuando ya leyo
+      // lo que fallo. Lo que SI se borro se refleja igual, solo que un momento despues.
+      setHayQueRefrescar(true);
       return;
     }
 
@@ -97,7 +130,7 @@ export default function BorrarSeleccionados({
 
       <Modal
         open={abierto}
-        onClose={() => !borrando && setAbierto(false)}
+        onClose={cerrar}
         title={reportes.length === 1 ? "Borrar el statement" : `Borrar ${reportes.length} statements`}
       >
         <div className="flex flex-col gap-3 text-[13px]">
@@ -136,11 +169,14 @@ export default function BorrarSeleccionados({
           {error && <p className="whitespace-pre-line text-xs text-bad-fg">{error}</p>}
 
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setAbierto(false)} disabled={borrando}>
-              Cancelar
+            <Button variant="secondary" onClick={cerrar} disabled={borrando}>
+              {error ? "Cerrar" : "Cancelar"}
             </Button>
+            {/* Con un error en pantalla, "Borrar" vuelve a intentar lo que quedo, y por eso sigue
+                disponible. Lo que no puede pasar es que el usuario cierre sin haber visto por que
+                fallo: de eso se encarga `cerrar`, que refresca recien al salir. */}
             <Button variant="primary" onClick={borrar} disabled={borrando || !motivo.trim()}>
-              {borrando ? "Borrando…" : "Borrar"}
+              {borrando ? "Borrando…" : error ? "Reintentar" : "Borrar"}
             </Button>
           </div>
         </div>
