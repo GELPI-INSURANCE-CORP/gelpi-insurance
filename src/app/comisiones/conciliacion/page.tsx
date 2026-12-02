@@ -60,8 +60,8 @@ const RAMO_KEYS = Object.keys(RAMOS).filter((k) => k !== "otro");
 const TIPO_BADGE: Record<TipoExcepcion, { label: string; tone: "warn" | "bad" | "silver" | "info" }> = {
   mismatch: { label: "Mismatch", tone: "warn" },
   sin_identificar: { label: "Sin identificar", tone: "bad" },
-  duplicado: { label: "Duplicado sospechoso", tone: "silver" },
-  conflicto_venta: { label: "Conflicto de venta", tone: "info" },
+  duplicado: { label: "Suspected duplicate", tone: "silver" },
+  conflicto_venta: { label: "Sale conflict", tone: "info" },
 };
 
 function debounce<T extends (...args: never[]) => void>(fn: T, ms: number) {
@@ -261,7 +261,7 @@ function ConciliacionContent() {
     setLoadError(null);
     listExcepciones(filtros)
       .then((data) => setRows(data))
-      .catch((e: unknown) => setLoadError(porQue(e, "No se pudo cargar la cola de conciliación.")))
+      .catch((e: unknown) => setLoadError(porQue(e, "Could not load the reconciliation queue.")))
       .finally(() => setLoading(false));
   }, [filtros]);
 
@@ -360,7 +360,7 @@ function ConciliacionContent() {
       showToast(mensajeExito);
       despuesDeResolver(params.excepcionId);
     } catch (e) {
-      setAccionError(porQue(e, "No se pudo completar la acción."));
+      setAccionError(porQue(e, "Could not complete the action."));
     } finally {
       setAccionEnCurso(false);
     }
@@ -467,9 +467,9 @@ function ConciliacionContent() {
     { key: "todas", label: "Todas", count: counts.todas, tone: "brand" },
     { key: "mismatch", label: "Mismatch", count: counts.mismatch, tone: "warn" },
     { key: "sin_identificar", label: "Sin identificar", count: counts.sin_identificar, tone: "bad" },
-    { key: "duplicado", label: "Duplicados sospechosos", count: counts.duplicado, tone: "neutral" },
-    { key: "conflicto_venta", label: "Conflictos de venta", count: counts.conflicto_venta, tone: "info" },
-    { key: "sin_clasificar", label: "Sin clasificar", count: sinClasificarCount, tone: "warn" },
+    { key: "duplicado", label: "Suspected duplicates", count: counts.duplicado, tone: "neutral" },
+    { key: "conflicto_venta", label: "Sale conflicts", count: counts.conflicto_venta, tone: "info" },
+    { key: "sin_clasificar", label: "Unclassified", count: sinClasificarCount, tone: "warn" },
   ];
 
   const agenteOptions = agentes.map((a) => ({ value: a.id, label: a.nombre }));
@@ -490,7 +490,7 @@ function ConciliacionContent() {
         <div className="flex flex-shrink-0 flex-wrap items-center gap-3 rounded-lg border border-bad-fg/30 bg-bad-bg px-4 py-2.5 text-[13px] text-bad-fg">
           <AlertTriangle size={15} className="flex-shrink-0" />
           <span className="flex-1">
-            {catalogosError && "No se pudieron cargar agentes/oficinas/aseguradoras. Los selectores de reasignación pueden aparecer vacíos."}
+            {catalogosError && "Could not load agents / offices / carriers. The reassignment pickers may come up empty."}
             {catalogosError && kpisError && " "}
             {kpisError && "No se pudieron calcular los contadores/KPI de excepciones (pueden mostrar 0 sin que signifique que no hay pendientes)."}
           </span>
@@ -525,7 +525,7 @@ function ConciliacionContent() {
           onClick={() => irATab("mismatch")}
         />
         <Kpi
-          label="Duplicados sospechosos"
+          label="Suspected duplicates"
           value={money(kpis.duplicado.monto)}
           sub={`${kpis.duplicado.n} casos`}
           subTone="muted"
@@ -569,13 +569,13 @@ function ConciliacionContent() {
             </>
           }
         />
-        {/* Los filtros son de la cola de excepciones; en "Sin clasificar" no aplican. */}
+        {/* Los filtros son de la cola de excepciones; en "Unclassified" no aplican. */}
         {filtrosAbiertos && tab !== "sin_clasificar" && (
         <div className="flex flex-col gap-2.5 border-b border-border bg-background/60 px-5 py-3.5">
           <div className="flex flex-wrap items-center gap-2">
             <Input
               icon={<SearchIcon size={14} className="flex-shrink-0 text-muted" />}
-              placeholder="Buscar por póliza, cliente o agente…"
+              placeholder="Search by policy, client or agent…"
               value={buscarTexto}
               onChange={(e) => setBuscarTexto(e.target.value)}
               className="w-64"
@@ -589,14 +589,14 @@ function ConciliacionContent() {
             />
             <Select
               options={oficinaOptions}
-              placeholder="Oficina: Todas"
+              placeholder="Office: All"
               value={oficinaId}
               onChange={(e) => setOficinaId(e.target.value)}
               className="w-44"
             />
             <Select
               options={agenteOptions}
-              placeholder="Agente: Todos"
+              placeholder="Agent: All"
               value={agenteId}
               onChange={(e) => setAgenteId(e.target.value)}
               className="w-44"
@@ -619,7 +619,7 @@ function ConciliacionContent() {
             <input
               type="number"
               min={0}
-              placeholder="Monto mín."
+              placeholder="Min. amount"
               value={montoMin}
               onChange={(e) => setMontoMin(e.target.value)}
               className="h-9 w-28 rounded-lg border border-border bg-surface px-3 text-[13px] text-foreground outline-none placeholder:text-muted focus:border-brand"
@@ -629,7 +629,7 @@ function ConciliacionContent() {
             </Chip>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 flex-shrink-0 text-[12px] text-muted">Ramo:</span>
+            <span className="mr-1 flex-shrink-0 text-[12px] text-muted">Line of business:</span>
             <Chip active={ramo === ""} onClick={() => setRamo("")}>
               Todos
             </Chip>
@@ -653,7 +653,7 @@ function ConciliacionContent() {
       <div className="flex min-h-0 flex-1 flex-col gap-4">
         <Card className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <CardHead
-            title="Excepciones abiertas"
+            title="Open exceptions"
             action={
               <>
                 <span className="text-xs text-muted">{selectedIds.size} seleccionadas</span>
@@ -680,7 +680,7 @@ function ConciliacionContent() {
               <span className="text-[12px] text-muted">Asignar a {selectedIds.size} seleccionadas:</span>
               <Select
                 options={agenteOptions}
-                placeholder="Elegí un agente"
+                placeholder="Pick an agent"
                 value={agenteLote}
                 onChange={(e) => setAgenteLote(e.target.value)}
                 className="w-56"
@@ -704,7 +704,7 @@ function ConciliacionContent() {
             ) : rows.length === 0 ? (
               <EmptyState
                 title="No hay excepciones pendientes"
-                description="No quedan casos que coincidan con estos filtros. Probá con otro tab o limpiá los filtros."
+                description="No cases left that match these filters. Try another tab or clear the filters."
               />
             ) : (
               <table className="w-full min-w-[1200px] border-collapse text-[13px]">
@@ -714,16 +714,16 @@ function ConciliacionContent() {
                       <input type="checkbox" checked={selectedIds.size === rows.length && rows.length > 0} onChange={toggleSelectAll} />
                     </th>
                     <th className="px-2 py-2.5">Tipo</th>
-                    <th className="px-2 py-2.5">Aseguradora</th>
-                    <th className="px-2 py-2.5">N° póliza</th>
-                    <th className="px-2 py-2.5">Nombre en el reporte</th>
+                    <th className="px-2 py-2.5">Carrier</th>
+                    <th className="px-2 py-2.5">Policy #</th>
+                    <th className="px-2 py-2.5">Name on the report</th>
                     <th className="px-2 py-2.5">Monto</th>
-                    <th className="px-2 py-2.5">Oficina sugerida (score)</th>
-                    <th className="px-2 py-2.5">Agente sugerido (score)</th>
-                    <th className="px-2 py-2.5">Fecha statement</th>
-                    <th className="px-2 py-2.5">Antigüedad</th>
+                    <th className="px-2 py-2.5">Suggested office (score)</th>
+                    <th className="px-2 py-2.5">Suggested agent (score)</th>
+                    <th className="px-2 py-2.5">Statement date</th>
+                    <th className="px-2 py-2.5">Age</th>
                     <th className="px-2 py-2.5">Estado</th>
-                    <th className="px-2 py-2.5">Acciones</th>
+                    <th className="px-2 py-2.5">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -733,7 +733,7 @@ function ConciliacionContent() {
                       r.regla_match === "fuzzy" && r.score != null
                         ? "coincidencia parcial"
                         : r.regla_match === "sin_candidato"
-                          ? "no está en el ABB"
+                          ? "is not in the Book"
                           : null;
                     return (
                       <tr
@@ -945,7 +945,7 @@ function PanelResolucion(p: PanelProps) {
   const ramoOptions = RAMO_KEYS.map((r) => ({ value: r, label: RAMOS[r] }));
 
   const candidatoActivo = candidatos[p.candidatoElegido] ?? candidatos[0] ?? null;
-  // "Confirmar sugerencia" solo es válido si lineas_comision.agente_id ya quedó persistido (auto-match, score>=90 y un solo
+  // "Confirm the suggestion" solo es válido si lineas_comision.agente_id ya quedó persistido (auto-match, score>=90 y un solo
   // candidato) — eso es exactamente excepcion.agente_sugerido_id. Si no, aunque el candidato #0 esté preseleccionado en el
   // JSON, hay que ir por la rama "asignar" (igual que "Usar este candidato"), o resolver_excepcion revienta con
   // "No hay sugerencia para confirmar".
@@ -977,7 +977,7 @@ function PanelResolucion(p: PanelProps) {
                   )
             }
           >
-            {esCandidatoSugerido ? "Confirmar sugerencia" : "Usar este candidato"}
+            {esCandidatoSugerido ? "Confirm the suggestion" : "Usar este candidato"}
           </Button>
           <Button variant="secondary" size="sm" onClick={() => p.setShowReasignar(true)}>
             Reasignar a otro agente/oficina
@@ -1004,7 +1004,7 @@ function PanelResolucion(p: PanelProps) {
       {excepcion.tipo === "mismatch" && p.showReasignar && (
         <div className="flex flex-col gap-2">
           <Select options={agenteOptions} placeholder="Agente" value={p.reasignarAgente} onChange={(e) => p.setReasignarAgente(e.target.value)} />
-          <Select options={oficinaOptions} placeholder="Oficina (opcional)" value={p.reasignarOficina} onChange={(e) => p.setReasignarOficina(e.target.value)} />
+          <Select options={oficinaOptions} placeholder="Office (optional)" value={p.reasignarOficina} onChange={(e) => p.setReasignarOficina(e.target.value)} />
           <div className="grid grid-cols-2 gap-2">
             <Button
               variant="primary"
@@ -1019,7 +1019,7 @@ function PanelResolucion(p: PanelProps) {
                     oficinaId: p.reasignarOficina || null,
                     motivo: p.motivo,
                   },
-                  "Línea reasignada."
+                  "Line reassigned."
                 )
               }
             >
@@ -1042,7 +1042,7 @@ function PanelResolucion(p: PanelProps) {
             variant="primary"
             size="sm"
             disabled={p.accionEnCurso}
-            onClick={() => p.ejecutarAccion({ excepcionId: excepcion.id, accion: "descartar_duplicado" }, "Duplicado descartado.")}
+            onClick={() => p.ejecutarAccion({ excepcionId: excepcion.id, accion: "descartar_duplicado" }, "Duplicate discarded.")}
           >
             Descartar duplicado
           </Button>
@@ -1050,7 +1050,7 @@ function PanelResolucion(p: PanelProps) {
             variant="secondary"
             size="sm"
             disabled={p.accionEnCurso}
-            onClick={() => p.ejecutarAccion({ excepcionId: excepcion.id, accion: "mantener_ambas" }, "Se mantienen ambas líneas.")}
+            onClick={() => p.ejecutarAccion({ excepcionId: excepcion.id, accion: "mantener_ambas" }, "Both lines are kept.")}
           >
             Mantener ambas
           </Button>
@@ -1074,7 +1074,7 @@ function PanelResolucion(p: PanelProps) {
             onClick={() =>
               p.ejecutarAccion(
                 { excepcionId: excepcion.id, accion: "elegir_dueno", agenteId: candidatosComoConflicto(excepcion.candidatos).agente_actual },
-                "Dueño confirmado: el agente actual del ABB."
+                "Owner confirmed: the agent currently on the Book."
               )
             }
           >
@@ -1087,7 +1087,7 @@ function PanelResolucion(p: PanelProps) {
             onClick={() =>
               p.ejecutarAccion(
                 { excepcionId: excepcion.id, accion: "elegir_dueno", agenteId: candidatosComoConflicto(excepcion.candidatos).agente_reclamado },
-                "Dueño confirmado: el agente reclamado por la venta."
+                "Owner confirmed: the agent the sale claims."
               )
             }
           >
@@ -1109,7 +1109,7 @@ function PanelResolucion(p: PanelProps) {
       <div className="flex-1 overflow-y-auto p-4">
       <div className="flex flex-col gap-3.5">
         <div className="text-[13px] text-muted">
-          {excepcion.aseguradora ?? "Sin aseguradora"} · Póliza {excepcion.numero_poliza_crudo ?? excepcion.venta_poliza ?? "—"} · {money(excepcion.monto)} · Statement{" "}
+          {excepcion.aseguradora ?? "No carrier"} · Policy {excepcion.numero_poliza_crudo ?? excepcion.venta_poliza ?? "—"} · {money(excepcion.monto)} · Statement{" "}
           {fecha(excepcion.fecha_statement)}
         </div>
         <div className="h-px bg-border" />
@@ -1117,7 +1117,7 @@ function PanelResolucion(p: PanelProps) {
         {excepcion.tipo !== "conflicto_venta" && (
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
-              <div className="text-[12px] font-semibold text-foreground">En el reporte de la aseguradora</div>
+              <div className="text-[12px] font-semibold text-foreground">On the carrier's report</div>
               <FieldRow label="Productor del reporte" value={excepcion.productor_crudo ?? "—"} />
               <FieldRow label="Monto" value={money(excepcion.monto)} />
               <FieldRow label="Prima" value={lineaComision?.prima != null ? money(lineaComision.prima) : "—"} />
@@ -1132,16 +1132,16 @@ function PanelResolucion(p: PanelProps) {
               {polizaCandidata ? (
                 <>
                   <FieldRow label="Cliente" value={polizaCandidata.cliente ?? "—"} />
-                  <FieldRow label="Agente" value={polizaCandidata.agente ?? "Sin agente"} />
-                  <FieldRow label="Oficina" value={polizaCandidata.oficina ?? "Sin oficina"} />
+                  <FieldRow label="Agente" value={polizaCandidata.agente ?? "No agent"} />
+                  <FieldRow label="Oficina" value={polizaCandidata.oficina ?? "No office"} />
                   <FieldRow label="Vigencia" value={fecha(polizaCandidata.fecha_vigencia)} />
                   <div className="flex items-center gap-1.5 text-[12px]">
-                    <span className="text-muted">Estado:</span>
+                    <span className="text-muted">Status:</span>
                     <Badge tone={polizaCandidata.estado === "activa" ? "ok" : "neutral"}>{polizaCandidata.estado}</Badge>
                   </div>
                 </>
               ) : (
-                <span className="text-[12px] text-muted">No hay candidato en el ABB.</span>
+                <span className="text-[12px] text-muted">No candidate in the Book.</span>
               )}
             </div>
           </div>
@@ -1150,11 +1150,11 @@ function PanelResolucion(p: PanelProps) {
         {excepcion.tipo === "conflicto_venta" && (
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
-              <div className="text-[12px] font-semibold text-foreground">Agente actual en el ABB</div>
+              <div className="text-[12px] font-semibold text-foreground">Agent currently on the Book</div>
               <span className="text-[13px] font-medium text-foreground">{agenteActualNombre ?? "—"}</span>
             </div>
             <div className="flex flex-col gap-1.5">
-              <div className="text-[12px] font-semibold text-foreground">Agente reclamado por la venta</div>
+              <div className="text-[12px] font-semibold text-foreground">Agent the sale claims</div>
               <span className="text-[13px] font-medium text-foreground">{agenteReclamadoNombre ?? excepcion.venta_agente ?? "—"}</span>
               <span className="text-[11px] text-muted">Cliente: {excepcion.venta_cliente ?? "—"}</span>
             </div>
@@ -1164,7 +1164,7 @@ function PanelResolucion(p: PanelProps) {
         {excepcion.tipo === "duplicado" && lineaComision && (
           <div className="flex flex-col gap-1 rounded-lg border border-border p-3">
             <div className="text-[13px] font-medium text-foreground">
-              {lineaComision.nombre_asegurado_crudo ?? "Asegurado sin nombre"} · Póliza {lineaComision.numero_poliza_crudo ?? "—"}
+              {lineaComision.nombre_asegurado_crudo ?? "Asegurado sin nombre"} · Policy {lineaComision.numero_poliza_crudo ?? "—"}
             </div>
             <div className="text-[12px] text-muted">
               Statement {fecha(lineaComision.fecha_statement)} · {lineaComision.tipo_transaccion ?? "—"} — aparece 2 veces con el mismo monto:
@@ -1172,7 +1172,7 @@ function PanelResolucion(p: PanelProps) {
             <div className="mt-1 flex items-center gap-5 text-[13px]">
               <span className="font-medium text-foreground">Línea A: {money(lineaComision.monto)}</span>
               <span className="font-medium text-foreground">
-                Línea B: {lineaRelacionada ? money(lineaRelacionada.monto) : "sin línea relacionada"}
+                Línea B: {lineaRelacionada ? money(lineaRelacionada.monto) : "no related line"}
               </span>
             </div>
           </div>
@@ -1182,7 +1182,7 @@ function PanelResolucion(p: PanelProps) {
 
         {candidatos.length > 1 && excepcion.tipo === "mismatch" && (
           <div className="flex flex-col gap-1.5">
-            <div className="text-[12px] font-semibold text-foreground">Otros candidatos</div>
+            <div className="text-[12px] font-semibold text-foreground">Other candidates</div>
             {candidatos.map((c, idx) => (
               <label key={idx} className="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-2.5 py-1.5 text-[12px] has-[:checked]:border-brand has-[:checked]:bg-brand-tint">
                 <input type="radio" name="candidato" checked={p.candidatoElegido === idx} onChange={() => p.setCandidatoElegido(idx)} />
@@ -1199,7 +1199,7 @@ function PanelResolucion(p: PanelProps) {
             <label className="text-[12px] text-muted">
               Motivo {excepcion.tipo === "mismatch" && p.showReasignar ? "(obligatorio al reasignar)" : "(opcional)"}
             </label>
-            <Textarea value={p.motivo} onChange={p.setMotivo} placeholder="Ej.: Cliente se cambió de agente en agosto, ABB no estaba actualizado" />
+            <Textarea value={p.motivo} onChange={p.setMotivo} placeholder="E.g.: client moved to another agent in August, the Book was not up to date" />
           </div>
         )}
       </div>
@@ -1229,7 +1229,7 @@ function SinIdentificarAcciones({
     <div className="flex flex-col gap-3">
       {candidatos.length > 0 && (
         <div className="flex flex-col gap-1.5">
-          <label className="text-[12px] font-semibold text-foreground">Candidato sugerido</label>
+          <label className="text-[12px] font-semibold text-foreground">Suggested candidate</label>
           {candidatos.map((c, idx) => (
             <div
               key={c.poliza_id ?? idx}
@@ -1261,9 +1261,9 @@ function SinIdentificarAcciones({
       )}
 
       <div className="flex flex-col gap-1.5">
-        <label className="text-[12px] font-semibold text-foreground">Buscar póliza en el ABB</label>
-        <Input placeholder="N° de póliza o nombre de cliente…" value={p.busquedaPoliza} onChange={(e) => p.onBuscarPoliza(e.target.value)} />
-        {p.buscandoPoliza && <span className="text-[11px] text-muted">Buscando…</span>}
+        <label className="text-[12px] font-semibold text-foreground">Search the policy in the Book</label>
+        <Input placeholder="Policy # or client name…" value={p.busquedaPoliza} onChange={(e) => p.onBuscarPoliza(e.target.value)} />
+        {p.buscandoPoliza && <span className="text-[11px] text-muted">Searching…</span>}
         {p.resultadosPoliza.length > 0 && (
           <div className="flex max-h-40 flex-col gap-1 overflow-y-auto">
             {p.resultadosPoliza.map((res) => (
@@ -1279,15 +1279,15 @@ function SinIdentificarAcciones({
                 }`}
               >
                 <span className="font-medium text-foreground">
-                  {res.numero_poliza} · {res.cliente ?? "Sin cliente"}
+                  {res.numero_poliza} · {res.cliente ?? "No client"}
                 </span>
-                <span className="text-muted">{res.agente ?? "Sin agente asignado"}</span>
+                <span className="text-muted">{res.agente ?? "No agent assigned"}</span>
               </button>
             ))}
           </div>
         )}
         {p.polizaElegida && !p.polizaElegida.agente_id && (
-          <Select options={agenteOptions} placeholder="Elegí un agente para esta póliza" value={p.agenteParaPoliza} onChange={(e) => p.setAgenteParaPoliza(e.target.value)} />
+          <Select options={agenteOptions} placeholder="Pick an agent for this policy" value={p.agenteParaPoliza} onChange={(e) => p.setAgenteParaPoliza(e.target.value)} />
         )}
         <Button
           variant="primary"
@@ -1301,7 +1301,7 @@ function SinIdentificarAcciones({
                 agenteId: p.polizaElegida?.agente_id ?? p.agenteParaPoliza,
                 polizaId: p.polizaElegida?.id ?? null,
               },
-              "Póliza asignada."
+              "Policy assigned."
             )
           }
         >
@@ -1317,11 +1317,11 @@ function SinIdentificarAcciones({
         </Button>
       ) : (
         <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
-          <div className="text-[12px] font-semibold text-foreground">Crear cliente y póliza</div>
-          <Input placeholder="Nombre del cliente" value={p.nuevoCliente.nombre} onChange={(e) => p.setNuevoCliente({ ...p.nuevoCliente, nombre: e.target.value })} />
-          <Input placeholder="Teléfono" value={p.nuevoCliente.telefono} onChange={(e) => p.setNuevoCliente({ ...p.nuevoCliente, telefono: e.target.value })} />
+          <div className="text-[12px] font-semibold text-foreground">Create client and policy</div>
+          <Input placeholder="Client name" value={p.nuevoCliente.nombre} onChange={(e) => p.setNuevoCliente({ ...p.nuevoCliente, nombre: e.target.value })} />
+          <Input placeholder="Phone" value={p.nuevoCliente.telefono} onChange={(e) => p.setNuevoCliente({ ...p.nuevoCliente, telefono: e.target.value })} />
           <Input placeholder="Email" value={p.nuevoCliente.email} onChange={(e) => p.setNuevoCliente({ ...p.nuevoCliente, email: e.target.value })} />
-          <Input placeholder="N° de póliza" value={p.nuevoCliente.numero_poliza} onChange={(e) => p.setNuevoCliente({ ...p.nuevoCliente, numero_poliza: e.target.value })} />
+          <Input placeholder="Policy #" value={p.nuevoCliente.numero_poliza} onChange={(e) => p.setNuevoCliente({ ...p.nuevoCliente, numero_poliza: e.target.value })} />
           <Select options={ramoOptions} value={p.nuevoCliente.ramo} onChange={(e) => p.setNuevoCliente({ ...p.nuevoCliente, ramo: e.target.value })} />
           <Select options={agenteOptions} placeholder="Agente" value={p.agenteNuevaPoliza} onChange={(e) => p.setAgenteNuevaPoliza(e.target.value)} />
           <div className="grid grid-cols-2 gap-2">
@@ -1343,7 +1343,7 @@ function SinIdentificarAcciones({
                       ramo: p.nuevoCliente.ramo,
                     },
                   },
-                  "Cliente y póliza creados."
+                  "Client and policy created."
                 )
               }
             >
@@ -1359,13 +1359,13 @@ function SinIdentificarAcciones({
       <div className="h-px bg-border" />
 
       <div className="flex flex-col gap-1.5">
-        <label className="text-[12px] font-semibold text-foreground">Asignar agente directo</label>
+        <label className="text-[12px] font-semibold text-foreground">Assign an agent directly</label>
         <Select options={agenteOptions} placeholder="Agente" value={p.agenteDirecto} onChange={(e) => p.setAgenteDirecto(e.target.value)} />
         <Button
           variant="secondary"
           size="sm"
           disabled={p.accionEnCurso || !p.agenteDirecto}
-          onClick={() => p.ejecutarAccion({ excepcionId, accion: "asignar", agenteId: p.agenteDirecto }, "Agente asignado.")}
+          onClick={() => p.ejecutarAccion({ excepcionId, accion: "asignar", agenteId: p.agenteDirecto }, "Agent assigned.")}
         >
           Asignar
         </Button>

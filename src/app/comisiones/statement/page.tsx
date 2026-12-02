@@ -238,13 +238,13 @@ function StatementContent() {
   // cuántas faltan; acá adentro lo que hace falta es saber de qué se trata cada grupo, porque cada
   // motivo se resuelve distinto: una póliza desconocida se asigna, un duplicado se descarta.
   const MOTIVOS: Record<string, string> = {
-    chargeback_sin_original: "Cancelación sin original",
-    chargeback_varios_nombres: "Cancelación · varios clientes posibles",
-    chargeback_por_nombre: "Cancelación · cliente sugerido",
-    chargeback_poliza_sin_agente: "La póliza no tiene agente en el Book",
-    sin_candidato: "Póliza desconocida",
+    chargeback_sin_original: "Cancellation with no original",
+    chargeback_varios_nombres: "Cancellation · several possible clients",
+    chargeback_por_nombre: "Cancellation · suggested client",
+    chargeback_poliza_sin_agente: "The policy has no agent in the Book",
+    sin_candidato: "Unknown policy",
     duplicado_exacto: "Duplicado",
-    poliza_sin_agente: "La póliza no tiene agente en el Book",
+    poliza_sin_agente: "The policy has no agent in the Book",
     fuzzy: "Coincidencia dudosa",
   };
 
@@ -282,7 +282,7 @@ function StatementContent() {
 
   const agentesOptions = agentes.map((a) => ({ value: a.id, label: a.nombre }));
 
-  // Un campo numérico vacío vale null, no cero: "no sé la prima" y "la prima es cero" son cosas
+  // Un campo numérico vacío vale null, no cero: "I don't know the premium" y "la prima es cero" son cosas
   // distintas y el statement las muestra distinto.
   function numeroONulo(s: string): number | null {
     const t = s.trim();
@@ -294,7 +294,7 @@ function StatementContent() {
   async function guardarLineaManual() {
     const monto = numeroONulo(nuevaLinea.monto);
     if (!nuevaLinea.asegurado.trim()) return setErrorLinea("Falta el asegurado.");
-    if (monto === null) return setErrorLinea("Falta la comisión. Si es un cargo, ponela en negativo.");
+    if (monto === null) return setErrorLinea("The commission is missing. If it is a charge, enter it as a negative.");
     if (!reporteId) return setErrorLinea("Falta el statement.");
     setGuardandoLinea(true);
     setErrorLinea(null);
@@ -314,7 +314,7 @@ function StatementContent() {
       setAgregandoLinea(false);
       await cargar();
     } catch (e) {
-      setErrorLinea(porQue(e, "No se pudo agregar la línea."));
+      setErrorLinea(porQue(e, "Could not add the line."));
     } finally {
       setGuardandoLinea(false);
     }
@@ -327,7 +327,7 @@ function StatementContent() {
       await borrarLineaManual(l.id, "Borrada desde el statement");
       await cargar();
     } catch (e) {
-      setError(porQue(e, "No se pudo borrar la línea."));
+      setError(porQue(e, "Could not delete the line."));
     }
   }
 
@@ -626,7 +626,7 @@ function StatementContent() {
   if (!reporteId) {
     return (
       <div className="flex flex-col gap-4">
-        <EmptyState title="Falta el statement" subtitle="Volvé a Comisiones y hacé clic en un archivo para ver su detalle." />
+        <EmptyState title="Falta el statement" subtitle="Go back to Commissions and click a file to see its detail." />
       </div>
     );
   }
@@ -647,13 +647,13 @@ function StatementContent() {
 
   const { reporte } = data;
 
-  // Selector de "filas por página" + controles de paginación (Anterior/Siguiente, número de
+  // Selector de "rows per page" + controles de paginación (Anterior/Siguiente, número de
   // página y el texto "Mostrando X–Y de Z"). Se arma una sola vez y se ubica arriba y abajo de la
   // tabla, para no obligar a subir cuando se quiere cambiar de página estando al final.
   const barraPaginacion = (
     <>
       <div className="flex flex-wrap items-center gap-2 px-4 py-2 text-xs text-muted">
-        <span>Filas por página:</span>
+        <span>Rows per page:</span>
         <Select
           value={filasPorPagina}
           onChange={setFilasPorPagina}
@@ -696,7 +696,7 @@ function StatementContent() {
               disabled={cerrando || data.countPendiente > 0 || data.countSinAsignar > 0}
               title={
                 data.countPendiente > 0 || data.countSinAsignar > 0
-                  ? "Resolvé las líneas pendientes y sin asignar antes de finalizar."
+                  ? "Resolve the pending and unassigned lines before closing the month."
                   : undefined
               }
             >
@@ -708,7 +708,7 @@ function StatementContent() {
             variant="secondary"
             onClick={onReprocesar}
             disabled={reprocesando}
-            title="Borra las líneas ya extraídas y vuelve a leer el archivo desde cero"
+            title="Deletes the lines already extracted and reads the file again from scratch"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             {reprocesando ? "Reprocesando…" : "Reprocesar"}
@@ -728,7 +728,7 @@ function StatementContent() {
       </div>
 
       {error && (
-        <Banner tone="bad" action={<button type="button" className="text-xs underline" onClick={() => setError(null)}>Cerrar</button>}>
+        <Banner tone="bad" action={<button type="button" className="text-xs underline" onClick={() => setError(null)}>Close</button>}>
           {error}
         </Banner>
       )}
@@ -759,7 +759,7 @@ function StatementContent() {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Kpi
-          label="Aprobado"
+          label="Approved"
           value={money(totales.montoAprobado)}
           sub={`${totales.countAprobado} línea${totales.countAprobado === 1 ? "" : "s"} · ya tienen agente`}
           tone="ok"
@@ -767,7 +767,7 @@ function StatementContent() {
           compact
         />
         <Kpi
-          label="Pendiente"
+          label="Pending"
           value={money(totales.montoPendiente)}
           sub={`${totales.countPendiente} línea${totales.countPendiente === 1 ? "" : "s"} · necesitan una decisión`}
           tone="warn"
@@ -775,7 +775,7 @@ function StatementContent() {
           compact
         />
         <Kpi
-          label="Sin asignar"
+          label="Unassigned"
           value={money(totales.montoSinAsignar)}
           sub={`${totales.countSinAsignar} línea${totales.countSinAsignar === 1 ? "" : "s"} · el sistema no las reconoció`}
           tone="bad"
@@ -787,11 +787,11 @@ function StatementContent() {
       <Card className="flex flex-col gap-3 px-5 py-4">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px]">
           <div className="flex items-center gap-1.5">
-            <span className="text-muted">Aseguradora:</span>
+            <span className="text-muted">Carrier:</span>
             <span className="font-medium text-foreground">{reporte.aseguradora?.nombre ?? "—"}</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="text-muted">Período:</span>
+            <span className="text-muted">Period:</span>
             <PeriodoInline
               reporte={reporte}
               onActualizado={(periodo) =>
@@ -800,17 +800,17 @@ function StatementContent() {
             />
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="text-muted">Tipo:</span>
+            <span className="text-muted">Type:</span>
             <span className="font-medium text-foreground">{TIPOS_REPORTE[reporte.tipo] ?? reporte.tipo}</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="text-muted">Fecha:</span>
+            <span className="text-muted">Date:</span>
             <span className="font-medium text-foreground">{fechaHora(reporte.created_at)}</span>
           </div>
           {/* El total del statement no es ninguno de los tres números de arriba: es lo que la
               aseguradora pagó en total. Sirve para cuadrar contra el cheque que llegó. */}
           <div className="flex items-center gap-1.5">
-            <span className="text-muted">Total del statement:</span>
+            <span className="text-muted">Statement total:</span>
             {/* Las líneas excluidas quedan fuera: son las que el statement menciona pero que no son
                 plata de este mes — el caso real es United, que arriba de todo pone cuánto pagó el
                 mes pasado. Contándola, un statement de $13,611.70 se mostraba como $9,111.38 y no
@@ -836,7 +836,7 @@ function StatementContent() {
             <details className="group/detalle">
               <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs text-muted hover:text-foreground">
                 <Info className="h-3.5 w-3.5 flex-shrink-0" />
-                <span className="underline decoration-dotted underline-offset-2">Qué leyó el sistema de este archivo</span>
+                <span className="underline decoration-dotted underline-offset-2">What the system read from this file</span>
                 <ChevronDown className="h-3.5 w-3.5 transition-transform group-open/detalle:rotate-180" />
               </summary>
               <p className="mt-2 border-l-2 border-border pl-3 text-[13px] leading-relaxed text-muted">
@@ -848,7 +848,7 @@ function StatementContent() {
 
       <Card className="flex flex-col">
         <CardHead
-          title="Líneas del statement"
+          title="Statement lines"
           subtitle={`${lineasFiltradas.length} de ${data.lineas.length} línea(s)${
             selectedIds.size > 0 ? ` · ${selectedIds.size} seleccionada(s)` : ""
           }`}
@@ -897,7 +897,7 @@ function StatementContent() {
             estado para darse cuenta de que 18 de las 24 eran el mismo problema. */}
         {porMotivo.length > 0 && (
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 border-b border-border bg-warn-bg/40 px-4 py-2.5">
-            <span className="text-xs font-medium text-warn-fg">Te falta resolver:</span>
+            <span className="text-xs font-medium text-warn-fg">Still to resolve:</span>
             {porMotivo.map((m) => (
               <span key={m.motivo} className="text-xs text-foreground">
                 <strong className="tabular-nums">{m.n}</strong> {m.motivo}
@@ -908,7 +908,7 @@ function StatementContent() {
         )}
 
         <div className="flex flex-wrap items-center gap-2 p-3 border-b border-border">
-          <Input value={busqueda} onChange={setBusqueda} placeholder="Buscar por cliente o póliza…" className="w-64" />
+          <Input value={busqueda} onChange={setBusqueda} placeholder="Search by insured or policy…" className="w-64" />
           <Chip active={filtro === "todas"} onClick={() => setFiltro("todas")}>
             Todas ({lineasDelAgente.length})
           </Chip>
@@ -929,7 +929,7 @@ function StatementContent() {
             </Chip>
           )}
           <div className="flex-1" />
-          <span className="text-xs text-muted">Filtrar por:</span>
+          <span className="text-xs text-muted">Filter by:</span>
           {oficinasDelStatement.length > 1 && (
             <Select
               value={oficinaFiltro}
@@ -937,7 +937,7 @@ function StatementContent() {
                 setOficinaFiltro(v);
                 setAgenteFiltro("");
               }}
-              options={[{ value: "", label: "Todas las oficinas" }, ...oficinasDelStatement]}
+              options={[{ value: "", label: "All offices" }, ...oficinasDelStatement]}
               className="w-52"
             />
           )}
@@ -955,7 +955,7 @@ function StatementContent() {
             <Select
               value={bulkAgenteId}
               onChange={setBulkAgenteId}
-              options={[{ value: "", label: "Elegí un agente" }, ...agentesOptions]}
+              options={[{ value: "", label: "Pick an agent" }, ...agentesOptions]}
               className="w-56"
             />
             <Button size="sm" variant="primary" disabled={!bulkAgenteId || bulkBusy} onClick={asignarSeleccionadas}>
@@ -1015,24 +1015,24 @@ function StatementContent() {
                       }
                     }}
                     onChange={toggleSelectAllPagina}
-                    title="Selecciona o quita todas las líneas de esta página"
+                    title="Select or clear every line on this page"
                   />
                 </th>
-                <th className="px-4 py-2.5 font-medium">Fila</th>
-                <th className="px-4 py-2.5 font-medium">Póliza</th>
-                <th className="px-4 py-2.5 font-medium">Cliente</th>
+                <th className="px-4 py-2.5 font-medium">Row</th>
+                <th className="px-4 py-2.5 font-medium">Policy #</th>
+                <th className="px-4 py-2.5 font-medium">Insured name</th>
                 {/* De cuando es la poliza que se esta pagando. Un statement de agosto puede traer
                     comision de una poliza que empezo en marzo, y sin esta columna no habia forma de
                     saberlo sin ir al Book poliza por poliza. */}
-                <th className="px-4 py-2.5 font-medium">Vigencia</th>
-                <th className="px-4 py-2.5 font-medium">Transacción</th>
-                <th className="px-4 py-2.5 font-medium">Tipo</th>
-                <th className="px-4 py-2.5 font-medium text-right">Prima</th>
+                <th className="px-4 py-2.5 font-medium">Policy effective date</th>
+                <th className="px-4 py-2.5 font-medium">Transaction date</th>
+                <th className="px-4 py-2.5 font-medium">Transaction code</th>
+                <th className="px-4 py-2.5 font-medium text-right">Comm premium</th>
                 <th className="px-4 py-2.5 font-medium text-right">%</th>
-                <th className="px-4 py-2.5 font-medium text-right">Comisión</th>
-                <th className="px-4 py-2.5 font-medium min-w-[160px]">Agente</th>
-                <th className="px-4 py-2.5 font-medium">Estado</th>
-                <th className="px-4 py-2.5 font-medium min-w-[300px]">Acciones</th>
+                <th className="px-4 py-2.5 font-medium text-right">Commission</th>
+                <th className="px-4 py-2.5 font-medium min-w-[160px]">Writing agent</th>
+                <th className="px-4 py-2.5 font-medium">Status</th>
+                <th className="px-4 py-2.5 font-medium min-w-[300px]">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -1056,7 +1056,7 @@ function StatementContent() {
           </table>
           {loading && <Loading />}
           {!loading && lineasFiltradas.length === 0 && (
-            <EmptyState title="Sin líneas" subtitle="No hay líneas que coincidan con estos filtros." />
+            <EmptyState title="No lines" subtitle="No lines match these filters." />
           )}
         </div>
 
@@ -1075,7 +1075,7 @@ function StatementContent() {
           Sólo el asegurado y el monto son obligatorios: lo demás se completa si se sabe. Si
           escribe el número de póliza y está en el Book, la línea queda enganchada al cliente de
           verdad y, si no eligió agente, lo toma de ahí. */}
-      <Modal open={agregandoLinea} onClose={() => setAgregandoLinea(false)} title="Agregar una línea a mano">
+      <Modal open={agregandoLinea} onClose={() => setAgregandoLinea(false)} title="Add a line by hand">
         <div className="flex flex-col gap-3 text-[13px]">
           <div className="rounded-lg bg-background px-3 py-2 text-muted">
             Esta línea no está en el archivo de la compañía. Queda marcada como escrita a mano y
@@ -1083,22 +1083,22 @@ function StatementContent() {
           </div>
 
           <label className="flex flex-col gap-1">
-            <span className="text-muted">Asegurado *</span>
+            <span className="text-muted">Insured name *</span>
             <TextInput
               value={nuevaLinea.asegurado}
               onChange={(e) => setNuevaLinea({ ...nuevaLinea, asegurado: e.target.value })}
-              placeholder="Como lo escribe la compañía"
+              placeholder="As the carrier writes it"
               autoFocus
             />
           </label>
 
           <div className="grid grid-cols-2 gap-3">
             <label className="flex flex-col gap-1">
-              <span className="text-muted">Número de póliza</span>
+              <span className="text-muted">Policy #</span>
               <TextInput
                 value={nuevaLinea.numeroPoliza}
                 onChange={(e) => setNuevaLinea({ ...nuevaLinea, numeroPoliza: e.target.value })}
-                placeholder="Si lo sabés"
+                placeholder="If you know it"
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -1122,7 +1122,7 @@ function StatementContent() {
               />
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-muted">Tasa %</span>
+              <span className="text-muted">Comm rate %</span>
               <TextInput
                 type="number"
                 step="0.001"
@@ -1131,7 +1131,7 @@ function StatementContent() {
               />
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-muted">Comisión *</span>
+              <span className="text-muted">Commission *</span>
               <TextInput
                 type="number"
                 step="0.01"
@@ -1144,7 +1144,7 @@ function StatementContent() {
 
           <div className="grid grid-cols-2 gap-3">
             <label className="flex flex-col gap-1">
-              <span className="text-muted">Vigencia de la póliza</span>
+              <span className="text-muted">Policy effective date</span>
               <TextInput
                 type="date"
                 value={nuevaLinea.fechaVigencia}
@@ -1162,12 +1162,12 @@ function StatementContent() {
           </div>
 
           <label className="flex flex-col gap-1">
-            <span className="text-muted">Por qué la agregás</span>
+            <span className="text-muted">Why you are adding it</span>
             <TextArea
               rows={2}
               value={nuevaLinea.motivo}
               onChange={(e) => setNuevaLinea({ ...nuevaLinea, motivo: e.target.value })}
-              placeholder="Ej: la compañía la pagó por transferencia y no la puso en el statement"
+              placeholder="E.g.: the carrier paid it by transfer and left it off the statement"
             />
           </label>
 
@@ -1178,7 +1178,7 @@ function StatementContent() {
               Cancelar
             </Button>
             <Button variant="primary" onClick={guardarLineaManual} disabled={guardandoLinea}>
-              {guardandoLinea ? "Agregando…" : "Agregar al statement"}
+              {guardandoLinea ? "Agregando…" : "Add to the statement"}
             </Button>
           </div>
         </div>
@@ -1196,7 +1196,7 @@ function StatementContent() {
                 <div key={l.id}>
                   <span className="font-medium text-foreground">{l.cliente ?? "(sin cliente)"}</span>{" "}
                   <span className="text-muted">
-                    · {l.numeroPoliza ?? "sin número de póliza"} · {money(l.monto)}
+                    · {l.numeroPoliza ?? "no policy number"} · {money(l.monto)}
                   </span>
                 </div>
               ))}
@@ -1207,15 +1207,15 @@ function StatementContent() {
               )}
             </div>
             <p className="text-muted">
-              {lineaAjuste.length === 1 ? "Esta línea deja" : "Estas líneas dejan"} de buscar agente y{" "}
-              {lineaAjuste.length === 1 ? "pasa" : "pasan"} a la <strong>cuenta de la agencia</strong>. Es para los
-              ajustes que la aseguradora te cobra o te devuelve a vos, no a un agente.{" "}
-              {lineaAjuste.length === 1 ? "La línea" : "Las líneas"} <strong>no se borra{lineaAjuste.length === 1 ? "" : "n"}</strong>:
-              queda{lineaAjuste.length === 1 ? "" : "n"} en el statement, con su monto, y suma
-              {lineaAjuste.length === 1 ? "" : "n"} en el total como plata de la casa.
+              {lineaAjuste.length === 1 ? "This line stops" : "These lines stop"} looking for an agent and{" "}
+              {lineaAjuste.length === 1 ? "goes" : "go"} to the <strong>agency&apos;s own account</strong>. It is for the
+              adjustments the carrier charges you or pays back to you, not to an agent.{" "}
+              {lineaAjuste.length === 1 ? "The line is" : "The lines are"} <strong>not deleted</strong>: {lineaAjuste.length === 1 ? "it stays" : "they stay"} on
+              the statement, with {lineaAjuste.length === 1 ? "its" : "their"} amount, and {lineaAjuste.length === 1 ? "adds" : "add"} to
+              the total as the house&apos;s money.
             </p>
             <label className="flex flex-col gap-1">
-              <span className="text-muted">¿Qué es este cargo?</span>
+              <span className="text-muted">What is this charge?</span>
               <Select
                 value={categoriaAjuste}
                 onChange={setCategoriaAjuste}
@@ -1226,7 +1226,7 @@ function StatementContent() {
               </span>
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-muted">Nota (opcional)</span>
+              <span className="text-muted">Note (optional)</span>
               <TextArea
                 value={motivoAjuste}
                 onChange={(e) => setMotivoAjuste(e.target.value)}
@@ -1253,7 +1253,7 @@ function StatementContent() {
       <Modal
         open={lineaACorregir !== null}
         onClose={() => setLineaACorregir(null)}
-        title="Cambiar el agente de esta línea"
+        title="Change the writing agent on this line"
       >
         {lineaACorregir && (
           <div className="flex flex-col gap-3 text-[13px]">
@@ -1267,20 +1267,20 @@ function StatementContent() {
               </div>
             </div>
             <label className="flex flex-col gap-1">
-              <span className="text-muted">Nuevo agente</span>
+              <span className="text-muted">New writing agent</span>
               <Select
                 value={correccionAgenteId}
                 onChange={setCorreccionAgenteId}
-                options={[{ value: "", label: "Elegí un agente" }, ...agentesOptions]}
+                options={[{ value: "", label: "Pick an agent" }, ...agentesOptions]}
               />
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-muted">Motivo del cambio</span>
+              <span className="text-muted">Reason for the change</span>
               <TextArea
                 value={correccionMotivo}
                 onChange={(e) => setCorreccionMotivo(e.target.value)}
                 rows={2}
-                placeholder="Ej: el cliente pasó a Marleny en julio"
+                placeholder="E.g.: the client moved to Marleny in July"
               />
             </label>
             <p className="text-xs text-muted">
@@ -1301,7 +1301,7 @@ function StatementContent() {
                 onClick={guardarCorreccion}
                 disabled={corrigiendo || !correccionAgenteId || !correccionMotivo.trim()}
               >
-                {corrigiendo ? "Guardando…" : "Guardar cambio"}
+                {corrigiendo ? "Guardando…" : "Save change"}
               </Button>
             </div>
           </div>
@@ -1338,7 +1338,7 @@ function PeriodoInline({ reporte, onActualizado }: { reporte: Reporte; onActuali
         }}
         className="inline-flex items-center gap-1.5 font-medium text-foreground hover:text-brand"
       >
-        {etiquetaPeriodo(reporte.periodo) ?? "Sin período"}
+        {etiquetaPeriodo(reporte.periodo) ?? "No period"}
         <Pencil className="w-3 h-3" />
       </button>
     );
@@ -1366,7 +1366,7 @@ function PeriodoInline({ reporte, onActualizado }: { reporte: Reporte; onActuali
 // Qué líneas se pueden seleccionar para trabajarlas en lote. Vive suelta y no adentro del
 // componente porque la usan los dos lados: el check del encabezado, que marca la página entera, y
 // el check de cada fila. Cuando cada uno tenía su propia regla se desincronizaron —
-// "Cancelación sin original" entraba en el "marcar todo" pero no mostraba su casilla, así que no
+// "Cancellation with no original" entraba en el "marcar todo" pero no mostraba su casilla, así que no
 // se podía elegir de a una.
 export function faltaResolverLinea(l: LineaStatement): boolean {
   return l.grupo !== "aprobado" && l.grupo !== "excluida";
@@ -1437,12 +1437,12 @@ function FilaLinea({
                 statement dentro de seis meses no tiene otra forma de saberlo. */}
             {l.origen === "manual" && (
               <>
-                <Badge tone="info">A mano</Badge>
+                <Badge tone="info">By hand</Badge>
                 <button
                   type="button"
                   onClick={() => onBorrarManual(l)}
                   className="text-muted hover:text-bad-fg"
-                  title="Borrar esta línea escrita a mano"
+                  title="Delete this hand-written line"
                 >
                   <Trash2 size={12} />
                 </button>
@@ -1484,8 +1484,8 @@ function FilaLinea({
         <div className="flex flex-col gap-0.5">
           {etiquetaAjuste ? (
             <>
-              <span className="whitespace-nowrap text-muted italic">No es de un agente</span>
-              <span className="text-[11px] text-muted">Gasto de la agencia</span>
+              <span className="whitespace-nowrap text-muted italic">Not an agent's</span>
+              <span className="text-[11px] text-muted">Agency expense</span>
             </>
           ) : (
             <>
@@ -1531,7 +1531,7 @@ function FilaLinea({
             <Select
               value={valorAsignar}
               onChange={(v) => onCambiarAsignar(l.id, v)}
-              options={[{ value: "", label: "Asignar a…" }, ...agentesOptions]}
+              options={[{ value: "", label: "Assign to…" }, ...agentesOptions]}
               className="h-8 w-44 text-xs"
             />
             <Button size="sm" variant="secondary" disabled={enCurso || !valorAsignar} onClick={() => onAsignar(l, valorAsignar)}>
@@ -1541,7 +1541,7 @@ function FilaLinea({
         ) : (
           // Una línea ya conciliada también se puede corregir: el sistema acierta 3 de cada 4, y
           // en el resto a veces cree que acertó. Esa plata va al cheque de alguien.
-          <Button size="sm" variant="ghost" onClick={() => onCorregir(l)} title="Cambiar el agente de esta línea">
+          <Button size="sm" variant="ghost" onClick={() => onCorregir(l)} title="Change the writing agent on this line">
             <Pencil className="w-3 h-3" />
             Cambiar
           </Button>

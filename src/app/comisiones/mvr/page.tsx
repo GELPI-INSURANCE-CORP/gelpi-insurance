@@ -42,8 +42,8 @@ import { porQue } from "@/lib/errores";
 
 type Filtro = "todos" | "sin_dueno" | "identificados" | "casa";
 
-const SIN_OFICINA = "Falta decidir la oficina";
-const SIN_AGENTE = "Falta decidir el agente";
+const SIN_OFICINA = "Office still to decide";
+const SIN_AGENTE = "Agent still to decide";
 
 const FILAS_POR_PAGINA_OPCIONES = [
   { value: "100", label: "100" },
@@ -90,31 +90,31 @@ function enPalabras(c: CargoMvr): string {
       case "manual":
         return "Lo asignaste vos";
       case "memoria_tuya":
-        return "Ya dijiste antes de quién es este cliente";
+        return "You already said who this client belongs to";
       case "memoria_archivo":
-        return "Otra compañía dijo de quién es este cliente";
+        return "Another carrier said who this client belongs to";
       case "misma_cotizacion":
-        return "Otro cargo de la misma cotización";
+        return "Another charge from the same quote";
       case "book":
         return "El cliente es del Book";
       case "book_sobre_cotizacion":
-        return "La cotización decía otro; manda el Book";
+        return "The quote said someone else; the Book wins";
       case "cotizacion_compartida":
         return "Cotizado desde el usuario compartido — revisalo";
       case "codigo_de_la_agencia":
-        return "El archivo dice que lo corrió la agencia";
+        return "The file says the agency ran it";
       case "productor_del_archivo":
-        return "Lo dice el archivo de la compañía";
+        return "The carrier's file says so";
       default:
-        return "Pegó contra las cotizaciones";
+        return "Matched against the quotes";
     }
   }
   if (c.estado === "cuenta_casa") return "Se lo come la agencia";
   switch (c.regla_match) {
     case "sin_nombre":
-      return "El archivo no trae ningún nombre";
+      return "The file carries no name at all";
     case "comercial_sin_asegurado":
-      return "La compañía lo manda sin asegurado";
+      return "The carrier sends it with no insured";
     case "productor_compartido":
       return "El archivo lo pone bajo el usuario compartido";
     case "varios_con_el_mismo_nombre":
@@ -158,7 +158,7 @@ function bajarCsv(datos: MvrDetalle, filas: CargoMvr[], paraQuien: string) {
   // Arturo: "para que vean por compañía cuánto se están gastando".
   const porCompania = new Map<string, { n: number; monto: number }>();
   for (const c of filas) {
-    const k = c.aseguradora ?? "Sin compañía";
+    const k = c.aseguradora ?? "No carrier";
     const p = porCompania.get(k) ?? { n: 0, monto: 0 };
     p.n += 1;
     p.monto += Number(c.monto ?? 0);
@@ -282,7 +282,7 @@ function MvrContenido() {
   // Palmetto Bay, no tiene sentido ofrecerla y que el filtro devuelva vacío.
   const oficinas = useMemo(() => [...new Set(todos.map(oficinaDe))].sort(), [todos]);
   const companias = useMemo(
-    () => [...new Set(todos.map((c) => c.aseguradora ?? "Sin compañía"))].sort(),
+    () => [...new Set(todos.map((c) => c.aseguradora ?? "No carrier"))].sort(),
     [todos]
   );
   const agentesEnArchivo = useMemo(
@@ -298,7 +298,7 @@ function MvrContenido() {
     else if (filtro === "casa") xs = xs.filter((c) => c.estado === "cuenta_casa");
     if (oficinaSel) xs = xs.filter((c) => oficinaDe(c) === oficinaSel);
     if (agenteSel) xs = xs.filter((c) => (c.agente ?? SIN_AGENTE) === agenteSel);
-    if (companiaSel) xs = xs.filter((c) => (c.aseguradora ?? "Sin compañía") === companiaSel);
+    if (companiaSel) xs = xs.filter((c) => (c.aseguradora ?? "No carrier") === companiaSel);
     const q = busqueda.trim().toLowerCase();
     if (q) {
       xs = xs.filter((c) =>
@@ -348,8 +348,8 @@ function MvrContenido() {
   }
 
   async function asignar() {
-    if (!agenteLote) return setError("Elegí el agente.");
-    if (elegidos.size === 0) return setError("No marcaste ningún cargo.");
+    if (!agenteLote) return setError("Pick the agent.");
+    if (elegidos.size === 0) return setError("You did not tick any charge.");
     setGuardando(true);
     setError(null);
     try {
@@ -364,13 +364,13 @@ function MvrContenido() {
   }
 
   async function aLaCasa() {
-    if (elegidos.size === 0) return setError("No marcaste ningún cargo.");
+    if (elegidos.size === 0) return setError("You did not tick any charge.");
     if (!window.confirm(`Mandar ${elegidos.size} cargo(s) a cuenta de la casa? No se le descuentan a ninguna oficina.`))
       return;
     setGuardando(true);
     setError(null);
     try {
-      await cargosACuentaCasa([...elegidos], "Nadie lo pidió: se lo come la agencia");
+      await cargosACuentaCasa([...elegidos], "Nobody asked for it: the agency absorbs it");
       await cargar();
     } catch (e) {
       setError(porQue(e, "No se pudo completar."));
@@ -383,7 +383,7 @@ function MvrContenido() {
   // mal leído no se arregla cruzando de nuevo: si los nombres no entraron, no están en la base
   // para recuperarlos. Antes la única salida era borrar el reporte y subirlo otra vez.
   async function releer() {
-    if (!window.confirm("Volver a leer el archivo con la versión de hoy? Los cargos actuales se reemplazan por los que salgan de esta lectura.")) return;
+    if (!window.confirm("Read the file again with today's version? The current charges are replaced by whatever this reading produces.")) return;
     setReleyendo(true);
     setError(null);
     try {
@@ -397,12 +397,12 @@ function MvrContenido() {
   }
 
   if (!consolidado && !reporteId)
-    return <EmptyState title="Falta el reporte" subtitle="Entrá desde la lista de archivos subidos." />;
+    return <EmptyState title="Report missing" subtitle="Open it from the list of uploaded files." />;
   if (consolidado && meses.length === 0 && !cargando)
     return (
       <EmptyState
-        title="Todavía no hay cargos por MVR"
-        subtitle="Subí el MVR de una compañía desde Subir statement o MVR y acá vas a ver cuánto gastó cada oficina."
+        title="No MVR charges yet"
+        subtitle="Upload a carrier's MVR from Upload statement or MVR and here you will see what each office spent."
       />
     );
   if (cargando && !datos) return <Loading />;
@@ -414,7 +414,7 @@ function MvrContenido() {
   const barraPaginacion = (
     <>
       <div className="flex flex-wrap items-center gap-2 px-4 py-2 text-xs text-muted">
-        <span>Filas por página:</span>
+        <span>Rows per page:</span>
         <Select value={filasPorPagina} onChange={setFilasPorPagina} options={FILAS_POR_PAGINA_OPCIONES} className="w-24" />
       </div>
       <Pagination page={paginaActual} pageSize={pageSize} total={filtradas.length} onChange={setPagina} />
@@ -438,13 +438,13 @@ function MvrContenido() {
         <CardHead
           title={
             consolidado
-              ? "Cargos por MVR · todas las compañías"
-              : `Cargos por MVR · ${datos.aseguradora ?? "Sin compañía"}`
+              ? "MVR charges · every carrier"
+              : `Cargos por MVR · ${datos.aseguradora ?? "No carrier"}`
           }
           subtitle={
             consolidado
               ? `${datos.aseguradora ?? "sin archivos"} · ${datos.nombreArchivo ?? ""}`
-              : `${etiquetaPeriodo(datos.periodo) ?? "Sin período"} · ${datos.nombreArchivo ?? ""}`
+              : `${etiquetaPeriodo(datos.periodo) ?? "No period"} · ${datos.nombreArchivo ?? ""}`
           }
           actions={
             consolidado ? (
@@ -470,8 +470,8 @@ function MvrContenido() {
               compañía no los cobró, y contarlos juntos hace parecer mucha más plata de la que es. */}
           <Kpi label="Total cobrado" value={money(r.monto ?? 0)} />
           <Kpi label="Cargos" value={`${r.total ?? 0}`} sub={`${r.con_cargo ?? 0} con costo`} />
-          <Kpi label="Con dueño" value={`${cuenta.conDueno}`} />
-          <Kpi label="Sin identificar" value={`${cuenta.sinDueno}`} tone={cuenta.sinDueno > 0 ? "warn" : "ok"} />
+          <Kpi label="With an owner" value={`${cuenta.conDueno}`} />
+          <Kpi label="Unidentified" value={`${cuenta.sinDueno}`} tone={cuenta.sinDueno > 0 ? "warn" : "ok"} />
         </div>
 
         {/* El reparto, siempre visible y cliqueable. Cada chip es la oficina a la que hay que
@@ -514,7 +514,7 @@ function MvrContenido() {
           {datos.padron ? (
             <>
               Cruzado contra el QuoteReport de{" "}
-              <span className="text-foreground">{etiquetaPeriodo(datos.padron.periodo) ?? "sin período"}</span> ·{" "}
+              <span className="text-foreground">{etiquetaPeriodo(datos.padron.periodo) ?? "no period"}</span> ·{" "}
               {datos.padron.total.toLocaleString("es")} cotizaciones,{" "}
               {datos.padron.conAgente.toLocaleString("es")} con agente
               {datos.padron.nombreArchivo ? ` · ${datos.padron.nombreArchivo}` : ""}
@@ -534,7 +534,7 @@ function MvrContenido() {
 
       <Card className="flex flex-col">
         <CardHead
-          title={descripcionFiltro || "Todos los cargos"}
+          title={descripcionFiltro || "All charges"}
           subtitle={`${filtradas.length} cargo${filtradas.length === 1 ? "" : "s"} · ${money(montoFiltrado)}`}
           actions={
             <Button
@@ -544,13 +544,13 @@ function MvrContenido() {
               disabled={filtradas.length === 0}
             >
               <Download size={14} />
-              {oficinaSel ? `Exportar lo de ${oficinaSel}` : "Exportar a CSV"}
+              {oficinaSel ? `Exportar lo de ${oficinaSel}` : "Export to CSV"}
             </Button>
           }
         />
 
         <div className="flex flex-wrap items-center gap-2 border-y border-border p-3">
-          <Input value={busqueda} onChange={setBusqueda} placeholder="Buscar por cliente, conductor o agente…" className="w-72" />
+          <Input value={busqueda} onChange={setBusqueda} placeholder="Search by client, driver or agent…" className="w-72" />
           <Chip active={filtro === "todos"} onClick={() => setFiltro("todos")}>
             Todos ({cuenta.todos})
           </Chip>
@@ -566,9 +566,9 @@ function MvrContenido() {
             </Chip>
           )}
           <div className="flex-1" />
-          <span className="text-xs text-muted">Filtrar por:</span>
+          <span className="text-xs text-muted">Filter by:</span>
           {/* Sólo en el consolidado: con un archivo solo, la compañía es una y el filtro sobra.
-              Juntos, "por compañía cuánto se están gastando" es la pregunta que hay que poder
+              Juntos, "by carrier, how much they are spending" es la pregunta que hay que poder
               contestar. */}
           {consolidado && companias.length > 1 && (
             <Select
@@ -578,7 +578,7 @@ function MvrContenido() {
                 setElegidos(new Set());
               }}
               options={[
-                { value: "", label: "Todas las compañías" },
+                { value: "", label: "All carriers" },
                 ...companias.map((c) => ({ value: c, label: c })),
               ]}
               className="w-48"
@@ -652,10 +652,10 @@ function MvrContenido() {
                         checked={elegidos.size > 0 && elegidos.size >= filtradas.length}
                         onChange={alternarTodos}
                         aria-label="Marcar todo lo filtrado"
-                        title="Marca los cargos de todo el filtro, no sólo los de esta página"
+                        title="Ticks every charge in the filter, not just the ones on this page"
                       />
                     </th>
-                    {["Oficina", "Agente", "Compañía", "Cliente", "Conductor", "Lic.", "Fecha", "Monto", "Por qué"].map((h) => (
+                    {["Office", "Agente", "Carrier", "Cliente", "Driver", "Lic.", "Fecha", "Monto", "Why"].map((h) => (
                       <th
                         key={h}
                         className="whitespace-nowrap border-b border-border px-3.5 py-2.5 text-left font-medium text-muted"
@@ -691,11 +691,11 @@ function FilaCargo({ c, marcado, onMarcar }: { c: CargoMvr; marcado: boolean; on
           que hay que poder leer de corrido por toda la tabla. */}
       <td className="px-3.5 py-2">
         {c.estado === "cuenta_casa" ? (
-          <Badge tone="neutral">La casa</Badge>
+          <Badge tone="neutral">The house</Badge>
         ) : c.oficina ? (
           <span className="font-medium">{c.oficina}</span>
         ) : (
-          <Badge tone="warn">Falta decidir</Badge>
+          <Badge tone="warn">Still to decide</Badge>
         )}
       </td>
       <td className="px-3.5 py-2">{conDueno && c.agente ? c.agente : <span className="text-muted">—</span>}</td>
