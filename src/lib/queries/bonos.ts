@@ -134,7 +134,7 @@ export async function simularRepartoProporcional(bono: BonoRow) {
 export async function ejecutarReparto(bonoId: string, propuesta: { agente_id: string; monto: number; motivo?: string }[]) {
   await supabase.from("bono_reparto").delete().eq("bono_id", bonoId);
   const { error: e1 } = await supabase.from("bono_reparto").insert(
-    propuesta.map((p) => ({ bono_id: bonoId, agente_id: p.agente_id, monto: p.monto, motivo: p.motivo ?? "Reparto proporcional a producción del período" }))
+    propuesta.map((p) => ({ bono_id: bonoId, agente_id: p.agente_id, monto: p.monto, motivo: p.motivo ?? "Split proportional to the period's production" }))
   );
   if (e1) throw e1;
   const { error: e2 } = await supabase.from("bonos").update({ estado: "repartido" }).eq("id", bonoId);

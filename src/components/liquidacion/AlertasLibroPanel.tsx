@@ -158,8 +158,8 @@ export default function AlertasLibroPanel({ tipo, onClose }: { tipo: string; onC
                                   </>
                                 ) : (
                                   <>
-                                    {f.seQueda === true && <Badge tone="ok">cobró</Badge>}
-                                    {f.seQueda === false && <Badge tone="neutral">nunca cobró</Badge>}
+                                    {f.seQueda === true && <Badge tone="ok">paid</Badge>}
+                                    {f.seQueda === false && <Badge tone="neutral">never paid</Badge>}
                                   </>
                                 )}
                               </span>
@@ -195,7 +195,7 @@ export default function AlertasLibroPanel({ tipo, onClose }: { tipo: string; onC
                                 plata lo dice el statement y nada más. */}
                             <td className="px-3 py-2 text-[11px]">
                               {f.lineas === 0 ? (
-                                <span className="text-muted">no cobró</span>
+                                <span className="text-muted">did not pay</span>
                               ) : (
                                 <span className="text-ok-fg">{f.cobro}</span>
                               )}

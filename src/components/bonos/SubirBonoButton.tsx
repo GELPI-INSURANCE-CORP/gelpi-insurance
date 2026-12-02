@@ -5,11 +5,11 @@ import { Select } from "@/components/agentes/ui";
 import SubirLibroButton, { type SubirLibroLabels } from "@/components/clientes/SubirLibroButton";
 
 const LABELS_BONO: SubirLibroLabels = {
-  boton: "Subir statement de bono",
+  boton: "Upload bonus statement",
   titulo: "Subí el statement de bono/contingencia (Excel, CSV o PDF); la IA lo estructura y lo carga acá",
   fasesPorEstado: {
     subido: "Archivo recibido, esperando a la IA…",
-    extrayendo: "La IA está leyendo el statement…",
+    extrayendo: "The AI is reading the statement…",
     extraido: "Estructurando el bono…",
     matcheado: "Bono cargado.",
     cerrado: "Bono cargado.",

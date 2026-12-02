@@ -471,7 +471,7 @@ export async function resolverExcepcion(params: ResolverExcepcionParams): Promis
   });
   if (error) {
     // Postgres RAISE EXCEPTION llega en error.message; lo dejamos legible tal cual.
-    throw new Error(error.message || "No se pudo resolver la excepción.");
+    throw new Error(error.message || "Could not resolve the exception.");
   }
 }
 
@@ -514,7 +514,7 @@ export function exportExcepcionesCsv(rows: ExcepcionRow[], filename = "cola-conc
         r.agente_sugerido,
         r.fecha_statement,
         r.antiguedad_dias,
-        r.atrasada ? "Sí" : "No",
+        r.atrasada ? "Yes" : "No",
         r.estado_linea,
       ]
         .map(csvEscape)
@@ -580,7 +580,7 @@ export async function getLineasSinClasificar(
     tipo: String(d.tipo ?? "—"),
     prima: d.prima == null ? null : Number(d.prima),
     comision: Number(d.comision ?? 0),
-    agente: String(d.agente ?? "Sin agente"),
+    agente: String(d.agente ?? "No agent"),
     agenteId: (d.agente_id as string) ?? null,
     sugerencia: d.sugerencia == null ? null : Boolean(d.sugerencia),
     motivo: String(d.sugerencia_motivo ?? ""),

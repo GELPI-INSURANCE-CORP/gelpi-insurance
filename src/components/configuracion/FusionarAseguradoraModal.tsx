@@ -60,8 +60,8 @@ export function FusionarAseguradoraModal({
             reconocer solo, sin duplicar la aseguradora.
           </Banner>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <Kpi label="Pólizas movidas" value={String(resultado.polizas_movidas)} />
-            <Kpi label="Pólizas fusionadas (número repetido)" value={String(resultado.polizas_fusionadas)} />
+            <Kpi label="Policies moved" value={String(resultado.polizas_movidas)} />
+            <Kpi label="Policies merged (repeated number)" value={String(resultado.polizas_fusionadas)} />
             <Kpi label="Reportes movidos" value={String(resultado.reportes_movidos)} />
           </div>
           <div className="flex justify-end">

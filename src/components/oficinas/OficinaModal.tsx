@@ -83,19 +83,19 @@ export default function OficinaModal({
   }
 
   return (
-    <Modal open={open} onClose={onClose} title={editando ? "Editar oficina" : "Nueva oficina"}>
+    <Modal open={open} onClose={onClose} title={editando ? "Edit office" : "New office"}>
       <div className="grid grid-cols-2 gap-4">
         <Field label="Nombre">
           <TextInput value={nombre} onChange={(e) => setNombre(e.target.value)} />
         </Field>
-        <Field label="Código">
+        <Field label="Code">
           <TextInput value={codigo} onChange={(e) => setCodigo(e.target.value)} />
         </Field>
-        <Field label="Dirección">
+        <Field label="Address">
           <TextInput value={direccion} onChange={(e) => setDireccion(e.target.value)} />
         </Field>
         <Field label="Encargado">
-          <Select value={gerenteId} onChange={setGerenteId} options={[{ value: "", label: "Sin encargado" }, ...agentes.map((a) => ({ value: a.id, label: a.nombre }))]} />
+          <Select value={gerenteId} onChange={setGerenteId} options={[{ value: "", label: "No manager" }, ...agentes.map((a) => ({ value: a.id, label: a.nombre }))]} />
         </Field>
         <Field label="% Override">
           <TextInput type="number" value={pctOverride} onChange={(e) => setPctOverride(e.target.value)} />
@@ -114,7 +114,7 @@ export default function OficinaModal({
       {/* El royalty no es el split del agente, y conviene decirlo justo donde los dos campos
           quedan uno al lado del otro, que es exactamente donde se pueden confundir. */}
       <p className="mt-2 text-[11px] leading-relaxed text-muted">
-        El royalty se cobra sobre la <strong>comisión</strong> que genera la oficina, toda: nueva y
+        El royalty se cobra sobre la <strong>commission</strong> que genera la oficina, toda: nueva y
         renovación. No es lo mismo que el % del agente, que va sobre la <strong>prima</strong> y solo
         del negocio nuevo.
       </p>
@@ -136,7 +136,7 @@ export default function OficinaModal({
           Cancelar
         </Button>
         <Button variant="primary" onClick={submit} disabled={saving}>
-          {saving ? "Guardando…" : editando ? "Guardar cambios" : "Crear oficina"}
+          {saving ? "Guardando…" : editando ? "Save changes" : "Crear oficina"}
         </Button>
       </div>
     </Modal>

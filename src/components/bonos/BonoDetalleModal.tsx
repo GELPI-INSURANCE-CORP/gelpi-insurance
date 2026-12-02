@@ -16,9 +16,9 @@ import { porQue } from "@/lib/errores";
 
 const TIPO_LABEL: Record<string, string> = {
   contingencia_aseguradora: "Contingencia de aseguradora",
-  spiff_campana: "SPIFF / campaña",
+  spiff_campana: "SPIFF / campaign",
   override_manager: "Override de manager",
-  retencion: "Retención",
+  retencion: "Retention",
   volumen: "Volumen",
   otro: "Otro",
 };
@@ -130,8 +130,8 @@ export default function BonoDetalleModal({
       <div className="flex flex-col gap-5">
         <div className="grid grid-cols-4 gap-3 text-[13px]">
           <Info label="Tipo" value={TIPO_LABEL[bono.tipo] ?? bono.tipo} />
-          <Info label="Aseguradora" value={bono.aseguradora?.nombre ?? "—"} />
-          <Info label="Período" value={bono.periodo ?? "—"} />
+          <Info label="Carrier" value={bono.aseguradora?.nombre ?? "—"} />
+          <Info label="Period" value={bono.periodo ?? "—"} />
           <Info label="Monto total" value={money(bono.monto_total)} />
         </div>
         <div className="text-xs text-muted bg-brand-tint text-brand-dark rounded-lg p-2.5">
@@ -151,7 +151,7 @@ export default function BonoDetalleModal({
           {loading ? (
             <Loading />
           ) : reparto.length === 0 && !propuesta ? (
-            <EmptyState title="Sin reparto todavía" subtitle="Agregá filas a mano o simulá un reparto proporcional." />
+            <EmptyState title="Not split yet" subtitle="Add rows by hand or simulate a proportional split." />
           ) : (
             <div className="flex flex-col divide-y divide-border border border-border rounded-lg">
               {reparto.map((r) => (
@@ -162,7 +162,7 @@ export default function BonoDetalleModal({
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="tabular-nums font-medium">{money(r.monto)}</span>
-                    <Badge tone={r.pagado ? "ok" : "warn"}>{r.pagado ? "Pagado" : "Pendiente"}</Badge>
+                    <Badge tone={r.pagado ? "ok" : "warn"}>{r.pagado ? "Pagado" : "Pending"}</Badge>
                     <button onClick={() => quitar(r.id)} className="text-bad-fg text-xs hover:underline">
                       Quitar
                     </button>
@@ -175,7 +175,7 @@ export default function BonoDetalleModal({
 
         {propuesta && (
           <div>
-            <div className="text-[13px] font-semibold mb-2">Propuesta simulada (proporcional a producción)</div>
+            <div className="text-[13px] font-semibold mb-2">Simulated proposal (proportional to production)</div>
             <div className="flex flex-col divide-y divide-border border border-border rounded-lg">
               {propuesta.map((p) => (
                 <div key={p.agente_id} className="flex items-center justify-between px-3 py-2 text-[13px]">
@@ -199,7 +199,7 @@ export default function BonoDetalleModal({
         )}
 
         <div>
-          <div className="text-[13px] font-semibold mb-2">Agregar fila manual</div>
+          <div className="text-[13px] font-semibold mb-2">Add a row by hand</div>
           <div className="flex items-center gap-2 flex-wrap">
             <Select
               value={nuevoAgenteId}

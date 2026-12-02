@@ -51,7 +51,7 @@ export default function AgentesTabla({
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <Input value={buscar} onChange={setBuscar} placeholder="Buscar por nombre, código, email o NPN…" className="w-64" />
+          <Input value={buscar} onChange={setBuscar} placeholder="Search by name, code, email or NPN…" className="w-64" />
           <Button variant="primary" size="sm" onClick={onNuevo}>
             <Plus className="w-3.5 h-3.5" />
             Nuevo agente
@@ -62,15 +62,15 @@ export default function AgentesTabla({
         {loading ? (
           <Loading />
         ) : filtrados.length === 0 ? (
-          <EmptyState title="Sin agentes" subtitle="No hay agentes que coincidan con la búsqueda." />
+          <EmptyState title="No agents" subtitle="No agents match the search." />
         ) : (
           <table className="w-full min-w-[880px] border-collapse text-[13px]">
             <thead className="sticky top-0 z-10 bg-surface">
               <tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-muted">
-                <th className="px-4 py-2.5">Agente</th>
+                <th className="px-4 py-2.5">Agent</th>
                 <th className="px-3 py-2.5">Contacto</th>
                 <th className="px-3 py-2.5">NPN</th>
-                <th className="px-3 py-2.5">Oficina</th>
+                <th className="px-3 py-2.5">Office</th>
                 <th className="px-3 py-2.5">Estado</th>
                 <th className="px-3 py-2.5">Acciones</th>
               </tr>

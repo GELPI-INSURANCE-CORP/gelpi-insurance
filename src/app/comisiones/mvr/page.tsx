@@ -49,7 +49,7 @@ const FILAS_POR_PAGINA_OPCIONES = [
   { value: "100", label: "100" },
   { value: "500", label: "500" },
   { value: "1000", label: "1000" },
-  { value: "todas", label: "Todas" },
+  { value: "todas", label: "All" },
 ];
 
 function oficinaDe(c: CargoMvr): string {
@@ -460,7 +460,7 @@ function MvrContenido() {
             ) : (
               <Button variant="ghost" onClick={releer} disabled={releyendo}>
                 <RefreshCw size={14} />
-                {releyendo ? "Leyendo…" : "Volver a leer el archivo"}
+                {releyendo ? "Leyendo…" : "Read the file again"}
               </Button>
             )
           }
@@ -655,7 +655,7 @@ function MvrContenido() {
                         title="Ticks every charge in the filter, not just the ones on this page"
                       />
                     </th>
-                    {["Office", "Agente", "Carrier", "Cliente", "Driver", "Lic.", "Fecha", "Monto", "Why"].map((h) => (
+                    {["Office", "Agent", "Carrier", "Insured", "Driver", "Lic.", "Fecha", "Monto", "Why"].map((h) => (
                       <th
                         key={h}
                         className="whitespace-nowrap border-b border-border px-3.5 py-2.5 text-left font-medium text-muted"

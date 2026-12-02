@@ -18,7 +18,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 className="flex h-8 w-8 items-center justify-center rounded-md text-muted"
-                aria-label="Cerrar menú"
+                aria-label="Close menu"
               >
                 <X size={18} />
               </button>

@@ -117,7 +117,7 @@ export default function SinClasificarPanel({ onCount }: { onCount?: (n: number) 
     const filas = visibles.map((l) =>
       [l.fecha ?? "", l.compania, l.periodo, l.numeroPoliza, l.cliente, l.tipo, l.agente,
        l.prima ?? "", l.comision.toFixed(2),
-       l.sugerencia === true ? "Negocio nuevo" : l.sugerencia === false ? "Renovación" : "—", l.motivo]
+       l.sugerencia === true ? "Negocio nuevo" : l.sugerencia === false ? "Renewal" : "—", l.motivo]
         .map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")
     );
     const csv = [header.join(","), ...filas].join("\n");
@@ -143,7 +143,7 @@ export default function SinClasificarPanel({ onCount }: { onCount?: (n: number) 
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <Card className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <CardHead
-          title="Sin clasificar: ni negocio nuevo ni renovación"
+          title="Unclassified: neither new business nor renewal"
           actions={
             <>
               <span className="text-xs text-muted">{sel.size} seleccionadas</span>
@@ -229,14 +229,14 @@ export default function SinClasificarPanel({ onCount }: { onCount?: (n: number) 
                       />
                     </th>
                     <th className="px-3 py-2 font-medium">Fecha</th>
-                    <th className="px-3 py-2 font-medium">Compañía</th>
-                    <th className="px-3 py-2 font-medium">Póliza</th>
-                    <th className="px-3 py-2 font-medium">Cliente</th>
+                    <th className="px-3 py-2 font-medium">Carrier</th>
+                    <th className="px-3 py-2 font-medium">Policy #</th>
+                    <th className="px-3 py-2 font-medium">Insured</th>
                     <th className="px-3 py-2 font-medium">Tipo</th>
-                    <th className="px-3 py-2 font-medium">Agente</th>
-                    <th className="px-3 py-2 font-medium text-right">Prima</th>
-                    <th className="px-3 py-2 font-medium text-right">Comisión</th>
-                    <th className="px-3 py-2 font-medium">Qué dice la misma póliza</th>
+                    <th className="px-3 py-2 font-medium">Agent</th>
+                    <th className="px-3 py-2 font-medium text-right">Premium</th>
+                    <th className="px-3 py-2 font-medium text-right">Commission</th>
+                    <th className="px-3 py-2 font-medium">What the same policy says</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -263,7 +263,7 @@ export default function SinClasificarPanel({ onCount }: { onCount?: (n: number) 
                       <td className="px-3 py-2">
                         <div className="flex items-center gap-2">
                           {l.sugerencia === true && <Badge tone="ok">Negocio nuevo</Badge>}
-                          {l.sugerencia === false && <Badge tone="neutral">Renovación</Badge>}
+                          {l.sugerencia === false && <Badge tone="neutral">Renewal</Badge>}
                           <span className="text-xs text-muted">{l.motivo}</span>
                         </div>
                       </td>
@@ -282,7 +282,7 @@ export default function SinClasificarPanel({ onCount }: { onCount?: (n: number) 
 // Se guarda por póliza, así que marcar 10 líneas puede resolver 30: las otras 20 son hermanas de
 // las mismas pólizas. Decirlo evita que el número de la pantalla parezca un error.
 function textoResultado(polizas: number, lineas: number, sinPoliza: number): string {
-  const base = `Guardado: ${polizas} póliza${polizas === 1 ? "" : "s"}, que cubre${polizas === 1 ? "" : "n"} ${lineas} línea${lineas === 1 ? "" : "s"}.`;
+  const base = `Guardado: ${polizas} póliza${polizas === 1 ? "" : "s"}, que cubre${polizas === 1 ? "" : "n"} ${lineas} line${lineas === 1 ? "" : "s"}.`;
   if (sinPoliza > 0) {
     return `${base} ${sinPoliza} línea${sinPoliza === 1 ? " no se pudo guardar porque no trae" : "s no se pudieron guardar porque no traen"} número de póliza.`;
   }

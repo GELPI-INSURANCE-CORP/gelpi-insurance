@@ -10,5 +10,5 @@
 //
 // Poner los encabezados en inglés arregla el síntoma en los títulos, y hay que hacerlo igual.
 // Pero NO arregla el fondo: los datos siguen llenos de eñes y acentos -- NUÑEZ, GARCÍA,
-// PEÑALVER, "Sin compañía" -- y esos no se pueden traducir. Por eso van las dos cosas.
+// PEÑALVER, "No carrier" -- y esos no se pueden traducir. Por eso van las dos cosas.
 export const BOM_CSV = "﻿";

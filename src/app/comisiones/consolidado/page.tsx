@@ -108,7 +108,7 @@ function Contenido() {
   const porOficina = useMemo(() => {
     const m = new Map<string, { lineas: number; prima: number; monto: number }>();
     for (const l of filtradas) {
-      const k = l.oficina ?? "Sin oficina";
+      const k = l.oficina ?? "No office";
       const a = m.get(k) ?? { lineas: 0, prima: 0, monto: 0 };
       a.lineas++;
       a.prima += l.prima ?? 0;
@@ -198,15 +198,15 @@ function Contenido() {
           )}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Kpi label="Comisión total" valor={money(total)} sub={`${filtradas.length} líneas`} />
+            <Kpi label="Total commission" valor={money(total)} sub={`${filtradas.length} líneas`} />
             <Kpi
-              label="Sin resolver"
+              label="Unresolved"
               valor={money(pendientes.reduce((s, l) => s + l.monto, 0))}
               sub={`${pendientes.length} líneas`}
               tono={pendientes.length > 0 ? "warn" : undefined}
             />
             <Kpi
-              label="Sin agente"
+              label="No agent"
               valor={money(sinAgente.reduce((s, l) => s + l.monto, 0))}
               sub={`${sinAgente.length} líneas`}
               tono={sinAgente.length > 0 ? "bad" : undefined}
@@ -215,7 +215,7 @@ function Contenido() {
 
           <Card>
             <CardHead
-              title="Todas las líneas juntas"
+              title="Every line together"
               subtitle={`${datos.reportes.length} statements · ${lineas.length} líneas en total`}
               actions={
                 <Button size="sm" variant={agruparPorOficina ? "primary" : "secondary"} onClick={() => setAgruparPorOficina((v) => !v)}>
@@ -228,7 +228,7 @@ function Contenido() {
               <TextInput
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
-                placeholder="Buscar cliente, póliza o agente…"
+                placeholder="Search insured, policy or agent…"
                 className="h-8 w-64"
               />
               <Select value={oficina} onChange={setOficina} options={[{ value: "", label: "Todas las oficinas" }, ...opciones.oficinas.map((o) => ({ value: o, label: o }))]} className="h-8" />
@@ -245,10 +245,10 @@ function Contenido() {
                 <table className="w-full text-[13px]">
                   <thead>
                     <tr className="border-b border-border text-left text-muted">
-                      <th className="px-5 py-2.5 font-medium">Oficina</th>
-                      <th className="px-5 py-2.5 text-right font-medium">Líneas</th>
-                      <th className="px-5 py-2.5 text-right font-medium">Prima</th>
-                      <th className="px-5 py-2.5 text-right font-medium">Comisión</th>
+                      <th className="px-5 py-2.5 font-medium">Office</th>
+                      <th className="px-5 py-2.5 text-right font-medium">Lines</th>
+                      <th className="px-5 py-2.5 text-right font-medium">Premium</th>
+                      <th className="px-5 py-2.5 text-right font-medium">Commission</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -274,15 +274,15 @@ function Contenido() {
                 <table className="w-full min-w-[980px] text-[13px]">
                   <thead className="sticky top-0 z-10 bg-surface">
                     <tr className="border-b border-border text-left text-muted">
-                      <th className="px-4 py-2.5 font-medium">Compañía</th>
-                      <th className="px-4 py-2.5 font-medium">Póliza</th>
-                      <th className="px-4 py-2.5 font-medium">Cliente</th>
+                      <th className="px-4 py-2.5 font-medium">Carrier</th>
+                      <th className="px-4 py-2.5 font-medium">Policy #</th>
+                      <th className="px-4 py-2.5 font-medium">Insured</th>
                       <th className="px-4 py-2.5 font-medium">Vigencia</th>
                       <th className="px-4 py-2.5 font-medium">Tipo</th>
-                      <th className="px-4 py-2.5 font-medium">Agente</th>
-                      <th className="px-4 py-2.5 font-medium">Oficina</th>
-                      <th className="px-4 py-2.5 text-right font-medium">Prima</th>
-                      <th className="px-4 py-2.5 text-right font-medium">Comisión</th>
+                      <th className="px-4 py-2.5 font-medium">Agent</th>
+                      <th className="px-4 py-2.5 font-medium">Office</th>
+                      <th className="px-4 py-2.5 text-right font-medium">Premium</th>
+                      <th className="px-4 py-2.5 text-right font-medium">Commission</th>
                       <th className="px-4 py-2.5 font-medium">Estado</th>
                     </tr>
                   </thead>
@@ -300,7 +300,7 @@ function Contenido() {
                           <td className="whitespace-nowrap px-4 py-2 text-muted">
                             {TIPOS_TRANSACCION[l.tipoTransaccion] ?? l.tipoTransaccion}
                           </td>
-                          <td className="whitespace-nowrap px-4 py-2">{l.agente ?? <span className="text-bad-fg">Sin agente</span>}</td>
+                          <td className="whitespace-nowrap px-4 py-2">{l.agente ?? <span className="text-bad-fg">No agent</span>}</td>
                           <td className="whitespace-nowrap px-4 py-2 text-muted">{l.oficina ?? "—"}</td>
                           <td className="px-4 py-2 text-right tabular-nums text-muted">{l.prima == null ? "—" : money(l.prima)}</td>
                           <td className="px-4 py-2 text-right font-medium tabular-nums">{money(l.monto)}</td>
@@ -313,7 +313,7 @@ function Contenido() {
                   </tbody>
                 </table>
                 {filtradas.length === 0 && (
-                  <EmptyState title="Nada con esos filtros" subtitle="Probá quitando alguno." />
+                  <EmptyState title="Nada con esos filtros" subtitle="Try removing one of them." />
                 )}
               </div>
             )}

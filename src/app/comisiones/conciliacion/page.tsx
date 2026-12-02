@@ -59,7 +59,7 @@ const RAMO_KEYS = Object.keys(RAMOS).filter((k) => k !== "otro");
 
 const TIPO_BADGE: Record<TipoExcepcion, { label: string; tone: "warn" | "bad" | "silver" | "info" }> = {
   mismatch: { label: "Mismatch", tone: "warn" },
-  sin_identificar: { label: "Sin identificar", tone: "bad" },
+  sin_identificar: { label: "Unidentified", tone: "bad" },
   duplicado: { label: "Suspected duplicate", tone: "silver" },
   conflicto_venta: { label: "Sale conflict", tone: "info" },
 };
@@ -464,9 +464,9 @@ function ConciliacionContent() {
   }
 
   const tabItems: TabItem[] = [
-    { key: "todas", label: "Todas", count: counts.todas, tone: "brand" },
+    { key: "todas", label: "All", count: counts.todas, tone: "brand" },
     { key: "mismatch", label: "Mismatch", count: counts.mismatch, tone: "warn" },
-    { key: "sin_identificar", label: "Sin identificar", count: counts.sin_identificar, tone: "bad" },
+    { key: "sin_identificar", label: "Unidentified", count: counts.sin_identificar, tone: "bad" },
     { key: "duplicado", label: "Suspected duplicates", count: counts.duplicado, tone: "neutral" },
     { key: "conflicto_venta", label: "Sale conflicts", count: counts.conflicto_venta, tone: "info" },
     { key: "sin_clasificar", label: "Unclassified", count: sinClasificarCount, tone: "warn" },
@@ -510,7 +510,7 @@ function ConciliacionContent() {
       {/* KPI CHIPS */}
       <div className="grid flex-shrink-0 grid-cols-2 gap-4 lg:grid-cols-4">
         <Kpi
-          label="Sin identificar"
+          label="Unidentified"
           value={money(kpis.sin_identificar.monto)}
           sub={`${kpis.sin_identificar.n} líneas`}
           subTone="bad"
@@ -582,7 +582,7 @@ function ConciliacionContent() {
             />
             <Select
               options={aseguradoraOptions}
-              placeholder="Aseguradora: Todas"
+              placeholder="Carrier: All"
               value={aseguradoraId}
               onChange={(e) => setAseguradoraId(e.target.value)}
               className="w-44"
@@ -795,7 +795,7 @@ function ConciliacionContent() {
                               Atrasada
                             </Badge>
                           ) : (
-                            <Badge tone="neutral">Pendiente</Badge>
+                            <Badge tone="neutral">Pending</Badge>
                           )}
                         </td>
                         <td className="px-2 py-2.5" onClick={(e) => e.stopPropagation()}>
@@ -1003,7 +1003,7 @@ function PanelResolucion(p: PanelProps) {
 
       {excepcion.tipo === "mismatch" && p.showReasignar && (
         <div className="flex flex-col gap-2">
-          <Select options={agenteOptions} placeholder="Agente" value={p.reasignarAgente} onChange={(e) => p.setReasignarAgente(e.target.value)} />
+          <Select options={agenteOptions} placeholder="Agent" value={p.reasignarAgente} onChange={(e) => p.setReasignarAgente(e.target.value)} />
           <Select options={oficinaOptions} placeholder="Office (optional)" value={p.reasignarOficina} onChange={(e) => p.setReasignarOficina(e.target.value)} />
           <div className="grid grid-cols-2 gap-2">
             <Button
@@ -1120,7 +1120,7 @@ function PanelResolucion(p: PanelProps) {
               <div className="text-[12px] font-semibold text-foreground">On the carrier's report</div>
               <FieldRow label="Productor del reporte" value={excepcion.productor_crudo ?? "—"} />
               <FieldRow label="Monto" value={money(excepcion.monto)} />
-              <FieldRow label="Prima" value={lineaComision?.prima != null ? money(lineaComision.prima) : "—"} />
+              <FieldRow label="Premium" value={lineaComision?.prima != null ? money(lineaComision.prima) : "—"} />
               <FieldRow label="Tasa" value={lineaComision?.tasa != null ? `${lineaComision.tasa}%` : "—"} />
               <FieldRow label="Vigencia" value={fecha(lineaComision?.fecha_vigencia)} />
             </div>
@@ -1131,9 +1131,9 @@ function PanelResolucion(p: PanelProps) {
               </div>
               {polizaCandidata ? (
                 <>
-                  <FieldRow label="Cliente" value={polizaCandidata.cliente ?? "—"} />
-                  <FieldRow label="Agente" value={polizaCandidata.agente ?? "No agent"} />
-                  <FieldRow label="Oficina" value={polizaCandidata.oficina ?? "No office"} />
+                  <FieldRow label="Insured" value={polizaCandidata.cliente ?? "—"} />
+                  <FieldRow label="Agent" value={polizaCandidata.agente ?? "No agent"} />
+                  <FieldRow label="Office" value={polizaCandidata.oficina ?? "No office"} />
                   <FieldRow label="Vigencia" value={fecha(polizaCandidata.fecha_vigencia)} />
                   <div className="flex items-center gap-1.5 text-[12px]">
                     <span className="text-muted">Status:</span>
@@ -1323,7 +1323,7 @@ function SinIdentificarAcciones({
           <Input placeholder="Email" value={p.nuevoCliente.email} onChange={(e) => p.setNuevoCliente({ ...p.nuevoCliente, email: e.target.value })} />
           <Input placeholder="Policy #" value={p.nuevoCliente.numero_poliza} onChange={(e) => p.setNuevoCliente({ ...p.nuevoCliente, numero_poliza: e.target.value })} />
           <Select options={ramoOptions} value={p.nuevoCliente.ramo} onChange={(e) => p.setNuevoCliente({ ...p.nuevoCliente, ramo: e.target.value })} />
-          <Select options={agenteOptions} placeholder="Agente" value={p.agenteNuevaPoliza} onChange={(e) => p.setAgenteNuevaPoliza(e.target.value)} />
+          <Select options={agenteOptions} placeholder="Agent" value={p.agenteNuevaPoliza} onChange={(e) => p.setAgenteNuevaPoliza(e.target.value)} />
           <div className="grid grid-cols-2 gap-2">
             <Button
               variant="primary"
@@ -1360,7 +1360,7 @@ function SinIdentificarAcciones({
 
       <div className="flex flex-col gap-1.5">
         <label className="text-[12px] font-semibold text-foreground">Assign an agent directly</label>
-        <Select options={agenteOptions} placeholder="Agente" value={p.agenteDirecto} onChange={(e) => p.setAgenteDirecto(e.target.value)} />
+        <Select options={agenteOptions} placeholder="Agent" value={p.agenteDirecto} onChange={(e) => p.setAgenteDirecto(e.target.value)} />
         <Button
           variant="secondary"
           size="sm"

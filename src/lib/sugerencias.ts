@@ -2,7 +2,7 @@
 //
 // El motor de conciliación guarda un agente sugerido junto con un score. Cuando no encuentra a
 // nadie deja el score en 0, pero igual puede quedar un agente anotado — y las tres pantallas que
-// muestran excepciones ofrecían "Confirmar" mirando solo si había un nombre, sin mirar el score.
+// muestran excepciones ofrecían "Confirm" mirando solo si había un nombre, sin mirar el score.
 //
 // El resultado era un botón verde invitando a confirmar un agente que el sistema no tiene ningún
 // motivo para proponer. En el dashboard llegaba a contradecirse solo: "Sugerencia: Isabel Diaz

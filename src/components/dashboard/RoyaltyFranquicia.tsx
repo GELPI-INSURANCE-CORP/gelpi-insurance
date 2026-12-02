@@ -107,8 +107,8 @@ export default function RoyaltyFranquicia({ mes, etiquetaMes }: { mes: Date; eti
             <table className="w-full min-w-[620px] text-[13px]">
               <thead>
                 <tr className="text-left text-muted">
-                  <th className="px-3 py-2 font-medium">Oficina</th>
-                  <th className="px-3 py-2 font-medium text-right">Comisión que generó</th>
+                  <th className="px-3 py-2 font-medium">Office</th>
+                  <th className="px-3 py-2 font-medium text-right">Commission it generated</th>
                   <th className="px-3 py-2 font-medium w-28">Royalty %</th>
                   <th className="px-3 py-2 font-medium text-right">Te deja</th>
                   <th className="px-3 py-2 font-medium text-right">De tu total</th>

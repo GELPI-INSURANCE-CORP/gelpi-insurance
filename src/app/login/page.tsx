@@ -35,7 +35,7 @@ export default function LoginPage() {
       await signIn(email, password);
       router.replace("/comisiones/resumen");
     } catch (err) {
-      setError(porQue(err, "No se pudo iniciar sesión"));
+      setError(porQue(err, "Could not sign in"));
     } finally {
       setLoading(false);
     }

@@ -44,7 +44,7 @@ import { actualizarPeriodoReporte, reprocesarReporte, type Reporte } from "@/lib
 import { BOM_CSV } from "@/lib/csv";
 import { porQue } from "@/lib/errores";
 
-// "Todas" no es un número de filas, así que el estado se guarda como string y se resuelve más
+// "All" no es un número de filas, así que el estado se guarda como string y se resuelve más
 // abajo (ver pageSizeEfectivo) contra la cantidad real de líneas filtradas.
 const FILAS_POR_PAGINA_OPCIONES = [
   { value: "100", label: "100" },
@@ -252,7 +252,7 @@ function StatementContent() {
     const m = new Map<string, { n: number; monto: number }>();
     for (const l of lineasDelAgente) {
       if (l.grupo === "aprobado" || l.grupo === "excluida") continue;
-      const clave = MOTIVOS[l.regla ?? ""] ?? "Sin identificar";
+      const clave = MOTIVOS[l.regla ?? ""] ?? "Unidentified";
       const actual = m.get(clave) ?? { n: 0, monto: 0 };
       m.set(clave, { n: actual.n + 1, monto: actual.monto + l.monto });
     }
@@ -1113,7 +1113,7 @@ function StatementContent() {
 
           <div className="grid grid-cols-3 gap-3">
             <label className="flex flex-col gap-1">
-              <span className="text-muted">Prima</span>
+              <span className="text-muted">Premium</span>
               <TextInput
                 type="number"
                 step="0.01"
@@ -1152,7 +1152,7 @@ function StatementContent() {
               />
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-muted">Agente</span>
+              <span className="text-muted">Agent</span>
               <Select
                 value={nuevaLinea.agenteId}
                 onChange={(v) => setNuevaLinea({ ...nuevaLinea, agenteId: v })}
@@ -1510,11 +1510,11 @@ function FilaLinea({
       <td className="px-4 py-2.5">
         {/* Los controles se muestran por lo que le FALTA a la línea, no por si tiene una excepción
             interna abierta. Las cancelaciones sin original quedan en 'en_espera' sin excepción, así
-            que antes solo mostraban "Cambiar" y no había forma de asignarles agente — que es
+            que antes solo mostraban "Change" y no había forma de asignarles agente — que es
             justamente lo único que hace falta para resolverlas. */}
         {l.grupo !== "aprobado" && l.grupo !== "excluida" ? (
           <div className="flex flex-wrap items-center gap-1.5">
-            {/* Sin score no hay botón: el motor no encontró a nadie y ofrecer "Confirmar"
+            {/* Sin score no hay botón: el motor no encontró a nadie y ofrecer "Confirm"
                 sería invitar a aceptar un nombre que él mismo no respalda. El selector de
                 asignar sigue estando, que es lo que de verdad resuelve esos casos. */}
             {hayQueOfrecerSugerencia(l.agenteSugeridoId, l.scoreSugerencia) && (

@@ -12,15 +12,15 @@ import { listAgentesSimple, listAseguradorasSimple, listOficinasSimple } from "@
 
 const TIPO_LABEL: Record<string, string> = {
   contingencia_aseguradora: "Contingencia de aseguradora",
-  spiff_campana: "SPIFF / campaña",
+  spiff_campana: "SPIFF / campaign",
   override_manager: "Override de manager",
-  retencion: "Retención",
+  retencion: "Retention",
   volumen: "Volumen",
   otro: "Otro",
 };
 
 const ESTADO_LABEL: Record<string, { label: string; tone: "neutral" | "brand" | "ok" }> = {
-  pendiente: { label: "Pendiente de distribuir", tone: "neutral" },
+  pendiente: { label: "Pending distribution", tone: "neutral" },
   repartido: { label: "Repartido", tone: "brand" },
   pagado: { label: "Pagado", tone: "ok" },
 };
@@ -77,9 +77,9 @@ function BonosContent() {
           <Select
             value={filtros.aseguradoraId ?? ""}
             onChange={(v) => setFiltros((f) => ({ ...f, aseguradoraId: v || undefined }))}
-            options={[{ value: "", label: "Aseguradora: Todas" }, ...refs.aseguradoras.map((a) => ({ value: a.id, label: a.nombre }))]}
+            options={[{ value: "", label: "Carrier: All" }, ...refs.aseguradoras.map((a) => ({ value: a.id, label: a.nombre }))]}
           />
-          <Input value={filtros.periodo ?? ""} onChange={(v) => setFiltros((f) => ({ ...f, periodo: v || undefined }))} placeholder="Período AAAA-MM" icon={false} className="w-36" />
+          <Input value={filtros.periodo ?? ""} onChange={(v) => setFiltros((f) => ({ ...f, periodo: v || undefined }))} placeholder="Period YYYY-MM" icon={false} className="w-36" />
           <Select
             value={filtros.tipo ?? ""}
             onChange={(v) => setFiltros((f) => ({ ...f, tipo: v || undefined }))}
@@ -107,12 +107,12 @@ function BonosContent() {
             <thead>
               <tr className="text-left text-muted bg-background/60">
                 <th className="px-4 py-2.5 font-medium">Tipo</th>
-                <th className="px-4 py-2.5 font-medium">Aseguradora</th>
-                <th className="px-4 py-2.5 font-medium">Período</th>
+                <th className="px-4 py-2.5 font-medium">Carrier</th>
+                <th className="px-4 py-2.5 font-medium">Period</th>
                 <th className="px-4 py-2.5 font-medium text-right">Monto total</th>
                 <th className="px-4 py-2.5 font-medium">Regla de reparto</th>
                 <th className="px-4 py-2.5 font-medium">Estado</th>
-                <th className="px-4 py-2.5 font-medium text-right">Agentes beneficiados</th>
+                <th className="px-4 py-2.5 font-medium text-right">Agents who get a share</th>
               </tr>
             </thead>
             <tbody>
@@ -135,7 +135,7 @@ function BonosContent() {
             </tbody>
           </table>
           {loading && <Loading />}
-          {!loading && rows.length === 0 && <EmptyState title="Sin bonos" subtitle="No hay bonos que coincidan con los filtros." />}
+          {!loading && rows.length === 0 && <EmptyState title="No bonuses" subtitle="No hay bonos que coincidan con los filtros." />}
         </div>
       </Card>
 

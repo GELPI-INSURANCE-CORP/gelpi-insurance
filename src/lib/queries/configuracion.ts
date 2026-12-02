@@ -226,7 +226,7 @@ export async function crearAliasAseguradora(aseguradoraId: string, texto: string
   if (error) {
     // El texto normalizado es unique en toda la tabla: un alias no puede apuntar a dos compañías,
     // porque entonces no habría forma de decidir a cuál va un archivo que lo use.
-    if (error.code === "23505") throw new Error("Ese nombre ya está asignado a otra aseguradora.");
+    if (error.code === "23505") throw new Error("That name is already assigned to another carrier.");
     throw error;
   }
 }

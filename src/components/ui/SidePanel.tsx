@@ -23,7 +23,7 @@ export function SidePanel({
           type="button"
           onClick={onClose}
           className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-muted hover:bg-background"
-          aria-label="Cerrar"
+          aria-label="Close"
         >
           <X size={16} />
         </button>

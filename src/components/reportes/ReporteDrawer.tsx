@@ -30,8 +30,8 @@ const TIPOS_REPROCESABLES = new Set([
 ]);
 
 const ESTADOS_VENTA_ABB: Record<string, { label: string; tone: Tone }> = {
-  pendiente: { label: "Pendiente", tone: "neutral" },
-  nuevo: { label: "Nuevo en el ABB", tone: "ok" },
+  pendiente: { label: "Pending", tone: "neutral" },
+  nuevo: { label: "New on the Book", tone: "ok" },
   coincide: { label: "Coincide", tone: "ok" },
   conflicto: { label: "Conflicto", tone: "bad" },
 };
@@ -103,7 +103,7 @@ export default function ReporteDrawer({
             {TIPOS_REPROCESABLES.has(reporte.tipo) && (
               <Button size="sm" variant="secondary" onClick={reprocesar} disabled={reprocesando} title="Vuelve a leer el archivo desde cero">
                 <RotateCcw className="w-3.5 h-3.5" />
-                {reprocesando ? "Reprocesando…" : "Reprocesar"}
+                {reprocesando ? "Reprocesando…" : "Reprocess"}
               </Button>
             )}
           </div>
@@ -158,7 +158,7 @@ export default function ReporteDrawer({
           {reporte.tipo === "venta_interna" && conflictosVenta.length > 0 && (
             <div className="border-t border-border pt-4 flex flex-col gap-3">
               <div className="flex items-center gap-2">
-                <span className="text-[13px] font-semibold">Conflictos de reasignación</span>
+                <span className="text-[13px] font-semibold">Reassignment conflicts</span>
                 <Badge tone="warn">
                   {conflictosVenta.length} conflicto{conflictosVenta.length === 1 ? "" : "s"}
                 </Badge>
@@ -171,7 +171,7 @@ export default function ReporteDrawer({
             después de haber mirado el contenido y haber decidido que el archivo está mal. */}
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-bad-fg/25 bg-bad-bg px-4 py-3">
           <div className="text-[12px] leading-relaxed text-bad-fg">
-            <strong>Borrar este statement</strong> lo saca del sistema con todas sus líneas. Se usa
+            <strong>Delete this statement</strong> lo saca del sistema con todas sus líneas. Se usa
             cuando el archivo se subió mal y hay que rehacerlo — después se puede volver a subir el
             mismo archivo. Lo que asignaste a mano se guarda en el Book antes de borrar.
           </div>
@@ -197,7 +197,7 @@ export default function ReporteDrawer({
               <button
                 type="button"
                 onClick={() => setRawModal(null)}
-                aria-label="Cerrar"
+                aria-label="Close"
                 className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-muted hover:bg-background"
               >
                 <X size={16} />
@@ -205,7 +205,7 @@ export default function ReporteDrawer({
             </div>
             <div className="overflow-y-auto px-5 py-4">
               <pre className="whitespace-pre-wrap break-words text-xs text-foreground">
-                {rawModal.datos ? JSON.stringify(rawModal.datos, null, 2) : "Sin datos crudos adicionales para esta fila."}
+                {rawModal.datos ? JSON.stringify(rawModal.datos, null, 2) : "No extra raw data for this row."}
               </pre>
             </div>
           </div>
@@ -242,7 +242,7 @@ function PeriodoEditor({ reporte, onActualizado }: { reporte: Reporte; onActuali
         }}
         className="inline-flex items-center gap-1.5 text-xs text-muted hover:text-brand"
       >
-        {etiquetaPeriodo(reporte.periodo) ?? "Sin período — click para asignar uno"}
+        {etiquetaPeriodo(reporte.periodo) ?? "No period — click to set one"}
         <Pencil size={12} />
       </button>
     );
@@ -260,7 +260,7 @@ function PeriodoEditor({ reporte, onActualizado }: { reporte: Reporte; onActuali
         />
       </div>
       <Button size="sm" variant="primary" onClick={guardar} disabled={guardando}>
-        {guardando ? "Guardando…" : "Guardar"}
+        {guardando ? "Guardando…" : "Save"}
       </Button>
       <Button size="sm" variant="secondary" onClick={() => setEditando(false)} disabled={guardando}>
         Cancelar
@@ -275,7 +275,7 @@ function ConflictosTabla({ lineas }: { lineas: LineaVenta[] }) {
       <table className="w-full border-collapse text-[13px]">
         <thead>
           <tr className="bg-background">
-            {["Agente reportado", "Oficina", "Cliente", "Póliza", "Aseguradora", "Fecha", "Prima", "Conflicto"].map((h) => (
+            {["Agent on the file", "Office", "Insured", "Policy #", "Carrier", "Fecha", "Premium", "Conflicto"].map((h) => (
               <th key={h} className="whitespace-nowrap border-b border-border px-3.5 py-2 text-left font-medium text-muted">
                 {h}
               </th>
@@ -313,7 +313,7 @@ function ConflictosTabla({ lineas }: { lineas: LineaVenta[] }) {
 
 function BonoResumenTabla({ bono }: { bono: BonoResumen | null }) {
   if (!bono) {
-    return <div className="py-8 text-center text-[13px] text-muted">Todavía no hay un bono registrado para este archivo.</div>;
+    return <div className="py-8 text-center text-[13px] text-muted">No bonus recorded for this file yet.</div>;
   }
   return (
     <div className="flex flex-col gap-3">
@@ -331,7 +331,7 @@ function BonoResumenTabla({ bono }: { bono: BonoResumen | null }) {
           <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr className="bg-background">
-                {["Agente", "Monto", "Motivo", "Pagado"].map((h) => (
+                {["Agent", "Monto", "Motivo", "Pagado"].map((h) => (
                   <th key={h} className="whitespace-nowrap border-b border-border px-3.5 py-2 text-left font-medium text-muted">
                     {h}
                   </th>
@@ -345,7 +345,7 @@ function BonoResumenTabla({ bono }: { bono: BonoResumen | null }) {
                   <td className="px-3.5 py-2 text-right tabular-nums">{money(r.monto)}</td>
                   <td className="px-3.5 py-2 text-muted">{r.motivo ?? "—"}</td>
                   <td className="px-3.5 py-2">
-                    <Badge tone={r.pagado ? "ok" : "neutral"}>{r.pagado ? "Pagado" : "Pendiente"}</Badge>
+                    <Badge tone={r.pagado ? "ok" : "neutral"}>{r.pagado ? "Pagado" : "Pending"}</Badge>
                   </td>
                 </tr>
               ))}
@@ -365,14 +365,14 @@ function ComisionTabla({
   onVerCrudo: (titulo: string, datos: Record<string, unknown> | null) => void;
 }) {
   if (lineas.length === 0) {
-    return <div className="py-8 text-center text-[13px] text-muted">Todavía no hay líneas extraídas de este archivo.</div>;
+    return <div className="py-8 text-center text-[13px] text-muted">No lines extracted from this file yet.</div>;
   }
   return (
     <div className="overflow-x-auto">
       <table className="mt-1.5 w-full border-collapse text-[13px]">
         <thead>
           <tr className="bg-background">
-            {["Fila", "Póliza", "Asegurado", "Tipo", "Prima", "Tasa", "Comisión", "Vigencia", "Productor (crudo)", "Confianza", "Estado"].map(
+            {["Fila", "Policy #", "Asegurado", "Tipo", "Premium", "Tasa", "Commission", "Vigencia", "Productor (crudo)", "Confianza", "Estado"].map(
               (h) => (
                 <th key={h} className="whitespace-nowrap border-b border-border px-3.5 py-2 text-left font-medium text-muted">
                   {h}
@@ -423,7 +423,7 @@ function ComisionTabla({
 // MVR no tiene póliza ni prima — tiene conductor, estado y fecha de orden.
 function CostosTabla({ lineas }: { lineas: LineaCostoVista[] }) {
   if (lineas.length === 0) {
-    return <div className="py-8 text-center text-[13px] text-muted">Todavía no hay cargos extraídos de este archivo.</div>;
+    return <div className="py-8 text-center text-[13px] text-muted">No charges extracted from this file yet.</div>;
   }
   const total = lineas.reduce((s, l) => s + Number(l.monto ?? 0), 0);
   const conCargo = lineas.filter((l) => Number(l.monto ?? 0) > 0).length;
@@ -439,7 +439,7 @@ function CostosTabla({ lineas }: { lineas: LineaCostoVista[] }) {
         <table className="mt-1.5 w-full border-collapse text-[13px]">
           <thead>
             <tr className="bg-background">
-              {["Fila", "Asegurado", "Conductor", "Est.", "Fecha", "Monto", "Agente", "Estado"].map((h) => (
+              {["Fila", "Asegurado", "Conductor", "Est.", "Fecha", "Monto", "Agent", "Estado"].map((h) => (
                 <th key={h} className="whitespace-nowrap border-b border-border px-3.5 py-2 text-left font-medium text-muted">
                   {h}
                 </th>
@@ -459,7 +459,7 @@ function CostosTabla({ lineas }: { lineas: LineaCostoVista[] }) {
                 <td className="px-3.5 py-2 text-right font-medium tabular-nums">{money(Number(l.monto ?? 0))}</td>
                 <td className="px-3.5 py-2">{l.agente ?? <span className="text-muted">—</span>}</td>
                 <td className="px-3.5 py-2">
-                  <Badge tone={l.agente ? "ok" : "warn"}>{l.agente ? "Asignado" : "Sin identificar"}</Badge>
+                  <Badge tone={l.agente ? "ok" : "warn"}>{l.agente ? "Asignado" : "Unidentified"}</Badge>
                 </td>
               </tr>
             ))}
@@ -472,7 +472,7 @@ function CostosTabla({ lineas }: { lineas: LineaCostoVista[] }) {
 
 function CotizacionesTabla({ lineas }: { lineas: LineaCotizacionVista[] }) {
   if (lineas.length === 0) {
-    return <div className="py-8 text-center text-[13px] text-muted">Todavía no hay cotizaciones extraídas de este archivo.</div>;
+    return <div className="py-8 text-center text-[13px] text-muted">No quotes extracted from this file yet.</div>;
   }
   const conAgente = lineas.filter((q) => q.agente).length;
   return (
@@ -489,7 +489,7 @@ function CotizacionesTabla({ lineas }: { lineas: LineaCotizacionVista[] }) {
         <table className="mt-1.5 w-full border-collapse text-[13px]">
           <thead>
             <tr className="bg-background">
-              {["Fila", "Cliente", "Agente (archivo)", "Oficina (archivo)", "Compañía", "Estado", "Fecha", "Reconocido"].map((h) => (
+              {["Fila", "Insured", "Agent (file)", "Office (file)", "Carrier", "Estado", "Fecha", "Reconocido"].map((h) => (
                 <th key={h} className="whitespace-nowrap border-b border-border px-3.5 py-2 text-left font-medium text-muted">
                   {h}
                 </th>
@@ -526,14 +526,14 @@ function VentasTabla({
   onVerCrudo: (titulo: string, datos: Record<string, unknown> | null) => void;
 }) {
   if (lineas.length === 0) {
-    return <div className="py-8 text-center text-[13px] text-muted">Todavía no hay líneas extraídas de este archivo.</div>;
+    return <div className="py-8 text-center text-[13px] text-muted">No lines extracted from this file yet.</div>;
   }
   return (
     <div className="overflow-x-auto">
       <table className="mt-1.5 w-full border-collapse text-[13px]">
         <thead>
           <tr className="bg-background">
-            {["Fila", "Agente", "Oficina", "Cliente", "Póliza", "Aseguradora", "Prima", "Confianza", "Estado"].map((h) => (
+            {["Fila", "Agent", "Office", "Insured", "Policy #", "Carrier", "Premium", "Confianza", "Estado"].map((h) => (
               <th key={h} className="whitespace-nowrap border-b border-border px-3.5 py-2 text-left font-medium text-muted">
                 {h}
               </th>

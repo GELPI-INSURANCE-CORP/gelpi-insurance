@@ -107,7 +107,7 @@ export default function NuevoAgenteModal({
   }
 
   return (
-    <Modal open={open} onClose={onClose} title={editando ? `Editar agente — ${editando.nombre}` : "Nuevo agente"}>
+    <Modal open={open} onClose={onClose} title={editando ? `Editar agente — ${editando.nombre}` : "New agent"}>
       <div className="grid grid-cols-2 gap-4">
         <Field label="Nombre">
           <TextInput value={nombrePila} onChange={(e) => setNombrePila(e.target.value)} placeholder="Nombre" />
@@ -121,7 +121,7 @@ export default function NuevoAgenteModal({
         <Field label="Celular">
           <TextInput value={telefono} onChange={(e) => setTelefono(e.target.value)} placeholder="+1 (999) 999-9999" />
         </Field>
-        <Field label="Oficina">
+        <Field label="Office">
           <Select
             value={oficinaId}
             onChange={setOficinaId}
@@ -138,7 +138,7 @@ export default function NuevoAgenteModal({
         <Field label="NPN (opcional)">
           <TextInput value={npn} onChange={(e) => setNpn(e.target.value)} placeholder="National Producer Number" />
         </Field>
-        <Field label="Código interno (opcional)">
+        <Field label="Internal code (optional)">
           <TextInput value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="GEL-0XX" />
         </Field>
         <Field label="% split por defecto">
@@ -151,7 +151,7 @@ export default function NuevoAgenteModal({
           Cancelar
         </Button>
         <Button variant="primary" onClick={submit} disabled={saving}>
-          {saving ? "Guardando…" : editando ? "Guardar cambios" : "Crear agente"}
+          {saving ? "Guardando…" : editando ? "Save changes" : "Crear agente"}
         </Button>
       </div>
     </Modal>

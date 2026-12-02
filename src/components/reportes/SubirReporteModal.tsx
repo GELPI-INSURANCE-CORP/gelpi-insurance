@@ -261,7 +261,7 @@ export default function SubirReporteModal({
   const nombreAseguradora = aseguradoras.find((a) => a.id === aseguradoraId)?.nombre ?? "";
 
   return (
-    <Modal open={open} onClose={subiendo ? () => {} : onClose} title="Subir un reporte" width="580px">
+    <Modal open={open} onClose={subiendo ? () => {} : onClose} title="Upload a report" width="580px">
       <div className="flex flex-col gap-5">
         <Campo label="Report type">
           <select
@@ -510,7 +510,7 @@ export default function SubirReporteModal({
             className="flex h-9 items-center gap-2 rounded-lg bg-brand px-4 text-[13px] font-medium text-white hover:bg-brand-dark disabled:opacity-50"
           >
             {subiendo && <Loader2 size={14} className="animate-spin" />}
-            {subiendo ? "Subiendo…" : "Subir reporte"}
+            {subiendo ? "Subiendo…" : "Upload report"}
           </button>
         </div>
       </div>

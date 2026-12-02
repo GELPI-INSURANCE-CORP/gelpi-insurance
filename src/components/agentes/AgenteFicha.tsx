@@ -37,8 +37,8 @@ import {
 import { porQue } from "@/lib/errores";
 
 const TIPOS_TRANSACCION: Record<string, string> = {
-  nueva: "Nueva",
-  renovacion: "Renovación",
+  nueva: "New",
+  renovacion: "Renewal",
   endoso: "Endoso",
   cancelacion: "Chargeback (cancel.)",
   ajuste: "Ajuste",
@@ -106,7 +106,7 @@ export default function AgenteFicha({
           <Avatar initials={initials(agente.nombre)} size={56} soft />
           <div className="flex flex-col gap-0.5">
             <div className="text-lg font-semibold text-foreground">{agente.nombre}</div>
-            <div className="text-[13px] text-muted">{agente.oficina?.nombre ?? "Sin oficina"}</div>
+            <div className="text-[13px] text-muted">{agente.oficina?.nombre ?? "No office"}</div>
             <div className="text-xs text-neutral-fg">
               Código interno: {agente.codigo ?? "—"} &nbsp;·&nbsp; NPN: {agente.npn ?? "—"} &nbsp;·&nbsp; Activo desde: {fecha(agente.fecha_alta)}
             </div>
@@ -129,8 +129,8 @@ export default function AgenteFicha({
 
       {/* KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <Kpi label="Comisión del mes" value={kpis ? money(kpis.comisionMes) : "…"} />
-        <Kpi label="Comisión YTD" value={kpis ? money(kpis.comisionYtd) : "…"} />
+        <Kpi label="Commission this month" value={kpis ? money(kpis.comisionMes) : "…"} />
+        <Kpi label="Commission YTD" value={kpis ? money(kpis.comisionYtd) : "…"} />
         <Kpi label="Bonos YTD" value={kpis ? money(kpis.bonosYtd) : "…"} sub="Separado de la comisión" tone="muted" />
         <Kpi
           label="Premium activo (ABB)"
@@ -141,7 +141,7 @@ export default function AgenteFicha({
         <Kpi
           label="Excepciones abiertas"
           value={kpis ? String(kpis.excepcionesAbiertas) : "…"}
-          sub={kpis ? (kpis.excepcionesAbiertas === 0 ? "Al día" : "Requieren atención") : undefined}
+          sub={kpis ? (kpis.excepcionesAbiertas === 0 ? "Up to date" : "Need attention") : undefined}
           tone={kpis?.excepcionesAbiertas ? "warn" : "ok"}
         />
       </div>
@@ -151,7 +151,7 @@ export default function AgenteFicha({
           active={tab}
           onChange={(k) => setTab(k as typeof tab)}
           tabs={[
-            { key: "comisiones", label: "Comisiones", count: totalComisiones },
+            { key: "comisiones", label: "Commissions", count: totalComisiones },
             { key: "bonos", label: "Bonos", count: totalBonos },
             { key: "excepciones", label: "Excepciones vinculadas", count: totalExcepciones, tone: totalExcepciones > 0 ? "warn" : undefined },
           ]}
@@ -221,7 +221,7 @@ function ExportarEstadoCuenta({ agenteId, agenteNombre }: { agenteId: string; ag
     <div className="flex flex-col items-end gap-1">
       <Button size="sm" onClick={exportar} disabled={exportando}>
         <Download className="w-3.5 h-3.5" />
-        {exportando ? "Exportando…" : "Exportar estado de cuenta (CSV)"}
+        {exportando ? "Exportando…" : "Export statement of account (CSV)"}
       </Button>
       {error && <p className="text-xs text-bad-fg">{error}</p>}
     </div>
@@ -276,7 +276,7 @@ function TabComisiones({ agente, onTotal }: { agente: AgenteRow; onTotal: (n: nu
         <Select
           value={filtros.aseguradoraId ?? ""}
           onChange={(v) => setFiltros((f) => ({ ...f, aseguradoraId: v || undefined }))}
-          options={[{ value: "", label: "Aseguradora: Todas" }, ...aseguradoras.map((a) => ({ value: a.id, label: a.nombre }))]}
+          options={[{ value: "", label: "Carrier: All" }, ...aseguradoras.map((a) => ({ value: a.id, label: a.nombre }))]}
         />
         <input
           type="date"
@@ -295,21 +295,21 @@ function TabComisiones({ agente, onTotal }: { agente: AgenteRow; onTotal: (n: nu
           onChange={(v) => setFiltros((f) => ({ ...f, tipoTransaccion: v || undefined }))}
           options={[{ value: "", label: "Tipo: Todas" }, ...Object.entries(TIPOS_TRANSACCION).map(([value, label]) => ({ value, label }))]}
         />
-        <Input value={buscar} onChange={setBuscar} placeholder="Buscar por póliza o cliente…" className="ml-auto w-56" />
+        <Input value={buscar} onChange={setBuscar} placeholder="Search by policy or insured…" className="ml-auto w-56" />
       </div>
 
       <div className="overflow-x-auto">
         <table className="w-full text-[13px]">
           <thead>
             <tr className="text-left text-muted bg-background/60">
-              <th className="px-4 py-2.5 font-medium whitespace-nowrap">Aseguradora</th>
-              <th className="px-4 py-2.5 font-medium whitespace-nowrap">N° póliza</th>
-              <th className="px-4 py-2.5 font-medium whitespace-nowrap">Cliente</th>
+              <th className="px-4 py-2.5 font-medium whitespace-nowrap">Carrier</th>
+              <th className="px-4 py-2.5 font-medium whitespace-nowrap">Policy #</th>
+              <th className="px-4 py-2.5 font-medium whitespace-nowrap">Insured</th>
               <th className="px-4 py-2.5 font-medium whitespace-nowrap">Tipo</th>
               <th className="px-4 py-2.5 font-medium whitespace-nowrap">F. statement</th>
-              <th className="px-4 py-2.5 font-medium text-right whitespace-nowrap">Prima</th>
+              <th className="px-4 py-2.5 font-medium text-right whitespace-nowrap">Premium</th>
               <th className="px-4 py-2.5 font-medium text-right whitespace-nowrap">Tasa</th>
-              <th className="px-4 py-2.5 font-medium text-right whitespace-nowrap">Comisión</th>
+              <th className="px-4 py-2.5 font-medium text-right whitespace-nowrap">Commission</th>
               <th className="px-4 py-2.5 font-medium whitespace-nowrap">Estado</th>
               <th className="px-4 py-2.5" />
             </tr>
@@ -330,7 +330,7 @@ function TabComisiones({ agente, onTotal }: { agente: AgenteRow; onTotal: (n: nu
                 <td className="px-4 py-2.5 text-right tabular-nums">{r.tasa != null ? pct(r.tasa) : "—"}</td>
                 <td className={"px-4 py-2.5 text-right tabular-nums font-medium " + (r.monto < 0 ? "text-bad-fg" : "")}>{money(r.monto)}</td>
                 <td className="px-4 py-2.5">
-                  <Badge tone={ESTADO_TONE[r.estado] ?? "neutral"}>{r.estado === "cuenta_casa" ? "Cuenta de la casa" : r.estado === "conciliado_auto" ? "Conciliado automático" : "Conciliado (confirmado)"}</Badge>
+                  <Badge tone={ESTADO_TONE[r.estado] ?? "neutral"}>{r.estado === "cuenta_casa" ? "Cuenta de la casa" : r.estado === "conciliado_auto" ? "Matched automatically" : "Matched (confirmed)"}</Badge>
                 </td>
                 <td className="px-4 py-2.5 whitespace-nowrap">
                   <div className="flex items-center gap-3">
@@ -347,7 +347,7 @@ function TabComisiones({ agente, onTotal }: { agente: AgenteRow; onTotal: (n: nu
           </tbody>
         </table>
         {loading && <Loading />}
-        {!loading && rows.length === 0 && <EmptyState title="Sin líneas de comisión" subtitle="Este agente no tiene comisiones conciliadas con estos filtros." />}
+        {!loading && rows.length === 0 && <EmptyState title="No commission lines" subtitle="Este agente no tiene comisiones conciliadas con estos filtros." />}
       </div>
 
       <Pagination page={page} pageSize={25} total={total} onChange={setPage} />
@@ -380,13 +380,13 @@ function VerPorQueModal({ linea, onClose }: { linea: LineaComision; onClose: () 
     getLineaAuditoria(linea.id).then((a) => setAuditoria(a as typeof auditoria));
   }, [linea.id]);
   return (
-    <Modal open onClose={onClose} title="Por qué se atribuyó esta línea">
+    <Modal open onClose={onClose} title="Why this line was attributed">
       <div className="flex flex-col gap-3 text-[13px]">
         <Row label="Regla de match" value={linea.regla_match ?? "—"} />
         <Row label="Score" value={linea.score != null ? `${linea.score}%` : "—"} />
         <Row label="Productor del reporte (crudo)" value={linea.productor_crudo ?? "—"} />
         <div className="border-t border-border pt-3 mt-1">
-          <div className="text-xs font-medium text-muted mb-1.5">Última entrada de auditoría</div>
+          <div className="text-xs font-medium text-muted mb-1.5">Last audit entry</div>
           {auditoria ? (
             <div className="bg-background rounded-lg p-3 text-xs flex flex-col gap-1">
               <div>
@@ -395,7 +395,7 @@ function VerPorQueModal({ linea, onClose }: { linea: LineaComision; onClose: () 
               {auditoria.motivo && <div className="text-muted">Motivo: {auditoria.motivo}</div>}
             </div>
           ) : (
-            <div className="text-xs text-muted">Sin entradas de auditoría para esta línea.</div>
+            <div className="text-xs text-muted">No audit entries for this line.</div>
           )}
         </div>
       </div>
@@ -425,7 +425,7 @@ function ReasignarModal({ linea, onClose, onDone }: { linea: LineaComision; onCl
 
   async function submit() {
     if (!agenteId || !motivo.trim()) {
-      setError("Elegí un agente y escribí el motivo.");
+      setError("Pick an agent and write the reason.");
       return;
     }
     setSaving(true);
@@ -443,7 +443,7 @@ function ReasignarModal({ linea, onClose, onDone }: { linea: LineaComision; onCl
   return (
     <Modal open onClose={onClose} title="Reasignar a otro agente">
       <div className="flex flex-col gap-4">
-        <Field label="Nuevo agente">
+        <Field label="New agent">
           <Select
             value={agenteId}
             onChange={setAgenteId}
@@ -451,7 +451,7 @@ function ReasignarModal({ linea, onClose, onDone }: { linea: LineaComision; onCl
           />
         </Field>
         <Field label="Motivo (obligatorio)">
-          <TextInput value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Por qué se reasigna esta línea…" />
+          <TextInput value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Why this line is being reassigned…" />
         </Field>
         {error && <p className="text-xs text-bad-fg">{error}</p>}
         <div className="flex justify-end gap-2">
@@ -487,7 +487,7 @@ function TabBonos({ agenteId, onTotal }: { agenteId: string; onTotal: (n: number
   }, [agenteId]);
 
   if (loading) return <Loading />;
-  if (rows.length === 0) return <EmptyState title="Sin bonos" subtitle="Este agente no tiene bonos repartidos." />;
+  if (rows.length === 0) return <EmptyState title="No bonuses" subtitle="Este agente no tiene bonos repartidos." />;
 
   return (
     <div className="overflow-x-auto">
@@ -495,7 +495,7 @@ function TabBonos({ agenteId, onTotal }: { agenteId: string; onTotal: (n: number
         <thead>
           <tr className="text-left text-muted bg-background/60">
             <th className="px-4 py-2.5 font-medium">Bono</th>
-            <th className="px-4 py-2.5 font-medium">Período</th>
+            <th className="px-4 py-2.5 font-medium">Period</th>
             <th className="px-4 py-2.5 font-medium text-right">Monto</th>
             <th className="px-4 py-2.5 font-medium">Motivo</th>
             <th className="px-4 py-2.5 font-medium">Pagado</th>
@@ -509,7 +509,7 @@ function TabBonos({ agenteId, onTotal }: { agenteId: string; onTotal: (n: number
               <td className="px-4 py-2.5 text-right tabular-nums">{money(r.monto)}</td>
               <td className="px-4 py-2.5 text-muted">{r.motivo ?? "—"}</td>
               <td className="px-4 py-2.5">
-                <Badge tone={r.pagado ? "ok" : "warn"}>{r.pagado ? "Pagado" : "Pendiente"}</Badge>
+                <Badge tone={r.pagado ? "ok" : "warn"}>{r.pagado ? "Pagado" : "Pending"}</Badge>
               </td>
             </tr>
           ))}
@@ -539,7 +539,7 @@ function TabExcepciones({ agenteId, onTotal }: { agenteId: string; onTotal: (n: 
   }, [agenteId]);
 
   if (loading) return <Loading />;
-  if (rows.length === 0) return <EmptyState title="Sin excepciones vinculadas" subtitle="Este agente no tiene excepciones pendientes." />;
+  if (rows.length === 0) return <EmptyState title="No linked exceptions" subtitle="Este agente no tiene excepciones pendientes." />;
 
   return (
     <div className="flex flex-col divide-y divide-border">
@@ -595,11 +595,11 @@ function HistorialCompletoModal({ onClose, agenteInicial }: { onClose: () => voi
           <table className="w-full text-[13px]">
             <thead>
               <tr className="text-left text-muted bg-background/60">
-                <th className="px-5 py-2 font-medium">Aseguradora</th>
-                <th className="px-5 py-2 font-medium">N° póliza</th>
-                <th className="px-5 py-2 font-medium">Cliente</th>
+                <th className="px-5 py-2 font-medium">Carrier</th>
+                <th className="px-5 py-2 font-medium">Policy #</th>
+                <th className="px-5 py-2 font-medium">Insured</th>
                 <th className="px-5 py-2 font-medium">F. statement</th>
-                <th className="px-5 py-2 font-medium text-right">Comisión</th>
+                <th className="px-5 py-2 font-medium text-right">Commission</th>
                 <th className="px-5 py-2 font-medium">Estado</th>
               </tr>
             </thead>

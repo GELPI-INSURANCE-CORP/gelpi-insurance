@@ -30,7 +30,7 @@ const ESTADOS = [
   { value: "activa", label: "Activa" },
   { value: "cancelada", label: "Cancelada" },
   { value: "vencida", label: "Vencida" },
-  { value: "pendiente", label: "Pendiente" },
+  { value: "pendiente", label: "Pending" },
 ];
 
 const ORIGENES: Record<string, string> = { venta_interna: "Venta interna", alta_manual: "Alta manual", import: "Importado (ABB)" };
@@ -103,25 +103,25 @@ export default function PolizaDrawer({
   }
 
   return (
-    <SidePanel open onClose={onClose} title={poliza.cliente ?? "Cliente"} subtitle={`Póliza ${poliza.numero_poliza}`} width="520px">
+    <SidePanel open onClose={onClose} title={poliza.cliente ?? "Insured"} subtitle={`Póliza ${poliza.numero_poliza}`} width="520px">
       <div className="flex flex-col gap-5">
         <div className="grid grid-cols-2 gap-3 text-[13px]">
-          <Info label="Teléfono" value={poliza.telefono ?? "—"} />
+          <Info label="Phone" value={poliza.telefono ?? "—"} />
           <Info label="Email" value={poliza.email ?? "—"} />
-          <Info label="Aseguradora" value={poliza.aseguradora ?? "—"} />
-          <Info label="Prima" value={money(poliza.prima)} />
+          <Info label="Carrier" value={poliza.aseguradora ?? "—"} />
+          <Info label="Premium" value={money(poliza.prima)} />
           <Info label="Vigencia" value={fecha(poliza.fecha_vigencia)} />
           <Info label="Vencimiento" value={fecha(poliza.fecha_vencimiento)} />
           <Info label="Origen" value={ORIGENES[poliza.origen] ?? poliza.origen} />
-          <Info label="Última actualización" value={fechaHora(poliza.updated_at)} />
+          <Info label="Last updated" value={fechaHora(poliza.updated_at)} />
         </div>
 
         <div className="border-t border-border pt-4 flex flex-col gap-3">
-          <div className="text-[13px] font-semibold">Edición</div>
-          <Field label="Agente">
+          <div className="text-[13px] font-semibold">Edit</div>
+          <Field label="Agent">
             <Select value={agenteId} onChange={setAgenteId} options={[{ value: "", label: "Sin asignar" }, ...agentes.map((a) => ({ value: a.id, label: a.nombre }))]} />
           </Field>
-          <Field label="Oficina">
+          <Field label="Office">
             <Select value={oficinaId} onChange={setOficinaId} options={[{ value: "", label: "Sin asignar" }, ...oficinas.map((o) => ({ value: o.id, label: o.nombre }))]} />
           </Field>
           <Field label="Estado">
@@ -132,21 +132,21 @@ export default function PolizaDrawer({
           </Field>
           {cambioAgente && (
             <Field label="Motivo del cambio de agente (obligatorio)">
-              <TextInput value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Por qué se reasigna esta póliza…" />
+              <TextInput value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Why this policy is being reassigned…" />
             </Field>
           )}
           {error && <p className="text-xs text-bad-fg">{error}</p>}
           <Button variant="primary" onClick={guardar} disabled={saving} className="justify-center">
-            {saving ? "Guardando…" : "Guardar cambios"}
+            {saving ? "Guardando…" : "Save changes"}
           </Button>
         </div>
 
         <div className="border-t border-border pt-4">
-          <div className="text-[13px] font-semibold mb-2">Historial de auditoría</div>
+          <div className="text-[13px] font-semibold mb-2">Audit history</div>
           {loadingAud ? (
             <Loading />
           ) : auditoria.length === 0 ? (
-            <div className="text-xs text-muted">Sin cambios registrados para esta póliza.</div>
+            <div className="text-xs text-muted">No changes recorded for this policy.</div>
           ) : (
             <div className="flex flex-col gap-2">
               {auditoria.map((a) => (
@@ -185,6 +185,6 @@ export function EstadoBadge({ estado }: { estado: string }) {
     vencida: "warn",
     pendiente: "neutral",
   };
-  const label: Record<string, string> = { activa: "Activa", cancelada: "Cancelada", vencida: "Vencida", pendiente: "Pendiente" };
+  const label: Record<string, string> = { activa: "Activa", cancelada: "Cancelada", vencida: "Vencida", pendiente: "Pending" };
   return <Badge tone={map[estado] ?? "neutral"}>{label[estado] ?? estado}</Badge>;
 }

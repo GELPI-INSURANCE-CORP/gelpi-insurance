@@ -81,14 +81,14 @@ export default function OficinasPage() {
         <Select
           value={aseguradoraId}
           onChange={setAseguradoraId}
-          options={[{ value: "", label: "Aseguradora: Todas" }, ...aseguradoras.map((a) => ({ value: a.id, label: a.nombre }))]}
+          options={[{ value: "", label: "Carrier: All" }, ...aseguradoras.map((a) => ({ value: a.id, label: a.nombre }))]}
         />
       </div>
 
       {loading ? (
         <Loading />
       ) : oficinas.length === 0 ? (
-        <EmptyState title="Sin oficinas" subtitle="Todavía no hay oficinas registradas." />
+        <EmptyState title="No offices" subtitle="No offices recorded yet." />
       ) : (
         <>
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -101,7 +101,7 @@ export default function OficinasPage() {
                   </div>
                   <button
                     type="button"
-                    aria-label="Editar oficina"
+                    aria-label="Edit office"
                     onClick={() => {
                       setEditando(o);
                       setModalOpen(true);
@@ -112,12 +112,12 @@ export default function OficinasPage() {
                   </button>
                 </div>
                 <div className="grid grid-cols-2 gap-3 text-[13px]">
-                  <Stat label="Agentes" value={String(o.numAgentes)} />
-                  <Stat label="Pólizas activas" value={String(o.polizasActivas)} />
-                  <Stat label="Comisión del mes" value={money(o.comisionMes)} />
+                  <Stat label="Agents" value={String(o.numAgentes)} />
+                  <Stat label="Active policies" value={String(o.polizasActivas)} />
+                  <Stat label="Commission this month" value={money(o.comisionMes)} />
                   <Stat label="Excepciones abiertas" value={String(o.excepcionesAbiertas)} tone={o.excepcionesAbiertas > 0 ? "warn" : undefined} />
                   <Stat label="Antigüedad promedio" value={`${o.antiguedadPromedioAnios.toFixed(1)} años`} />
-                  <Stat label="% conciliado automático" value={pct(o.pctConciliadoAuto)} />
+                  <Stat label="% matched automatically" value={pct(o.pctConciliadoAuto)} />
                 </div>
                 <div className="flex items-center gap-3 pt-2 border-t border-border text-xs">
                   <Link href={`/comisiones/clientes/?oficina=${o.id}`} className="text-brand hover:underline">
@@ -137,10 +137,10 @@ export default function OficinasPage() {
               <table className="w-full text-[13px]">
                 <thead>
                   <tr className="text-left text-muted bg-background/60">
-                    <th className="px-4 py-2.5 font-medium">Oficina</th>
-                    <th className="px-4 py-2.5 font-medium text-right">Agentes</th>
-                    <th className="px-4 py-2.5 font-medium text-right">Pólizas activas</th>
-                    <th className="px-4 py-2.5 font-medium text-right">Comisión del mes</th>
+                    <th className="px-4 py-2.5 font-medium">Office</th>
+                    <th className="px-4 py-2.5 font-medium text-right">Agents</th>
+                    <th className="px-4 py-2.5 font-medium text-right">Active policies</th>
+                    <th className="px-4 py-2.5 font-medium text-right">Commission this month</th>
                     <th className="px-4 py-2.5 font-medium text-right">Excepciones</th>
                     <th className="px-4 py-2.5 font-medium text-right">% autom.</th>
                   </tr>

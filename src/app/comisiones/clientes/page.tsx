@@ -216,7 +216,7 @@ function ClientesContent() {
               { value: "activa", label: "Activa" },
               { value: "cancelada", label: "Cancelada" },
               { value: "vencida", label: "Vencida" },
-              { value: "pendiente", label: "Pendiente" },
+              { value: "pendiente", label: "Pending" },
             ]}
           />
         </div>

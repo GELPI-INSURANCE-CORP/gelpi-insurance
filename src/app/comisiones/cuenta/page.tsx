@@ -34,11 +34,11 @@ export default function CuentaPage() {
       return;
     }
     if (nueva !== repetir) {
-      setError("Las dos contraseñas nuevas no coinciden.");
+      setError("The two new passwords do not match.");
       return;
     }
     if (nueva === actual) {
-      setError("La contraseña nueva tiene que ser distinta de la actual.");
+      setError("The new password has to be different from the current one.");
       return;
     }
 
@@ -50,7 +50,7 @@ export default function CuentaPage() {
       setRepetir("");
       setListo(true);
     } catch (err) {
-      setError(porQue(err, "No se pudo cambiar la contraseña."));
+      setError(porQue(err, "Could not change the password."));
     } finally {
       setGuardando(false);
     }
@@ -60,7 +60,7 @@ export default function CuentaPage() {
     <div className="flex flex-col gap-6">
       <Card className="max-w-lg">
         <CardHead
-          title="Cambiar contraseña"
+          title="Change password"
           subtitle={user ? `Sesión de ${displayName(user)}` : undefined}
         />
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 px-5 py-5">

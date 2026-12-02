@@ -78,8 +78,8 @@ export function AliasAseguradoraEditor({
         </div>
       )}
       <div className="flex items-center gap-1.5">
-        <Input value={nuevo} onChange={setNuevo} placeholder="Agregar nombre alternativo…" icon={false} className="flex-1" />
-        <Button size="sm" onClick={agregar} disabled={agregando || !nuevo.trim()} title="Agregar alias">
+        <Input value={nuevo} onChange={setNuevo} placeholder="Add an alternate name…" icon={false} className="flex-1" />
+        <Button size="sm" onClick={agregar} disabled={agregando || !nuevo.trim()} title="Add alias">
           <Plus className="w-3.5 h-3.5" />
           Agregar
         </Button>

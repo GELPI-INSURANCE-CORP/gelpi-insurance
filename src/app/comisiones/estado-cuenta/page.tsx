@@ -90,7 +90,7 @@ function Contenido() {
 
   const cargar = useCallback(async () => {
     if (!oficinaId) {
-      setError("Falta decir de qué oficina es el estado de cuenta.");
+      setError("You have to say which office this statement of account is for.");
       setCargando(false);
       return;
     }
@@ -99,7 +99,7 @@ function Contenido() {
     try {
       const [a, m] = periodo.split("-").map(Number);
       const d = await getEstadoCuentaOficina(oficinaId, new Date(a, m - 1, 1));
-      if (!d) setError("No se encontró esa oficina.");
+      if (!d) setError("That office was not found.");
       setDatos(d);
     } catch (e) {
       setError(porQue(e, "No se pudo armar el estado de cuenta."));
@@ -510,14 +510,14 @@ function Contenido() {
                     />
                   </label>
                   <label className="flex flex-col gap-1">
-                    <span className="text-[11px] text-muted">¿Lleva royalty?</span>
+                    <span className="text-[11px] text-muted">Does it carry royalty?</span>
                     <Select
                       value={aplicaRoyalty}
                       onChange={(v) => setAplicaRoyalty(v as "" | "si" | "no")}
                       options={[
                         { value: "", label: "Elegir…" },
-                        { value: "si", label: "Sí — cambia la base" },
-                        { value: "no", label: "No — se descuenta después" },
+                        { value: "si", label: "Yes — it changes the base" },
+                        { value: "no", label: "No — it is deducted afterwards" },
                       ]}
                       className="h-9"
                     />
@@ -534,7 +534,7 @@ function Contenido() {
                     Cancelar
                   </Button>
                   <Button size="sm" variant="primary" onClick={guardarAjuste} disabled={guardandoAjuste}>
-                    {guardandoAjuste ? "Guardando…" : "Agregar al estado de cuenta"}
+                    {guardandoAjuste ? "Guardando…" : "Add to the statement of account"}
                   </Button>
                 </div>
               </div>
@@ -587,7 +587,7 @@ function BorrarAjuste({
       onClick={() => onBorrar(id, concepto)}
       className="text-muted/60 transition-colors hover:text-bad-fg print:hidden"
       aria-label={`Borrar el ajuste ${concepto}`}
-      title="Borrar este ajuste"
+      title="Delete this adjustment"
     >
       <Trash2 size={12} />
     </button>

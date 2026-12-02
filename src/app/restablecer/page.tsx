@@ -56,7 +56,7 @@ export default function RestablecerPage() {
       return;
     }
     if (nueva !== repetir) {
-      setError("Las dos contraseñas no coinciden.");
+      setError("The two passwords do not match.");
       return;
     }
 
@@ -66,7 +66,7 @@ export default function RestablecerPage() {
       setHecho(true);
       setTimeout(() => router.replace("/comisiones/resumen"), 1500);
     } catch (err) {
-      setError(porQue(err, "No se pudo cambiar la contraseña."));
+      setError(porQue(err, "Could not change the password."));
     } finally {
       setGuardando(false);
     }
@@ -93,7 +93,7 @@ export default function RestablecerPage() {
 
         {estado === "sin-enlace" && (
           <div className="flex flex-col gap-4 text-center">
-            <h1 className="text-sm text-foreground">El enlace no sirve o ya venció</h1>
+            <h1 className="text-sm text-foreground">The link is not valid or has expired</h1>
             <p className="text-xs text-muted">
               Los enlaces de recuperación duran poco y se usan una sola vez. Pedí uno nuevo
               desde la pantalla de ingreso.
@@ -109,7 +109,7 @@ export default function RestablecerPage() {
 
         {estado === "listo" && (
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <h1 className="text-center text-sm text-muted">Elegí tu contraseña nueva</h1>
+            <h1 className="text-center text-sm text-muted">Choose your new password</h1>
 
             <div className="flex flex-col gap-1.5">
               <label className="text-xs text-muted" htmlFor="nueva">

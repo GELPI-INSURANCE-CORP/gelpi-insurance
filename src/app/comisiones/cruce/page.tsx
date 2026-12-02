@@ -42,13 +42,13 @@ const CAJAS: { estado: EstadoCruce; titulo: string; detalle: string; alerta?: bo
   {
     estado: "solo_venta",
     titulo: "Vendido y sin cobrar",
-    detalle: "ninguna compañía pagó comisión",
+    detalle: "no carrier paid commission",
     alerta: true,
   },
-  { estado: "en_ambos", titulo: "Vendido y cobrado", detalle: "está en los dos lados" },
+  { estado: "en_ambos", titulo: "Vendido y cobrado", detalle: "is on both sides" },
   {
     estado: "solo_statement",
-    titulo: "Cobrado y no está en ventas",
+    titulo: "Paid and not in sales",
     detalle: "de un mes anterior, o falta cargarlo",
   },
 ];
@@ -136,7 +136,7 @@ export default function CrucePage() {
             <ArrowLeft className="h-3.5 w-3.5" />
             Volver al pago
           </Link>
-          <h1 className="text-[17px] font-semibold">Lo que se vendió contra lo que pagaron</h1>
+          <h1 className="text-[17px] font-semibold">What was sold against what they paid</h1>
         </div>
         <div className="flex items-center gap-2">
           <Select
@@ -166,7 +166,7 @@ export default function CrucePage() {
           <span>
             No hay ningún reporte de ventas cargado para {etiquetaPeriodo(periodo)}, así que sólo
             se ve el lado de los statements. Subí el export de QQ desde{" "}
-            <Link href="/comisiones/subir/" className="underline">Comisiones</Link>, eligiendo el
+            <Link href="/comisiones/subir/" className="underline">Commissions</Link>, eligiendo el
             tipo <strong>Reporte de ventas interno</strong>, y volvé acá.
           </span>
         </div>
@@ -207,8 +207,8 @@ export default function CrucePage() {
 
           {agentes.length > 1 && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 text-[12px] text-muted">Agente:</span>
-              <Chip active={agente === ""} onClick={() => setAgente("")}>Todos</Chip>
+              <span className="mr-1 text-[12px] text-muted">Agent:</span>
+              <Chip active={agente === ""} onClick={() => setAgente("")}>All</Chip>
               {agentes.map((a) => (
                 <Chip key={a} active={agente === a} onClick={() => setAgente(a)}>{a}</Chip>
               ))}
@@ -220,14 +220,14 @@ export default function CrucePage() {
               <table className="w-full text-[13px]">
                 <thead>
                   <tr className="bg-background/60 text-left text-muted">
-                    <th className="px-3 py-2 font-medium">Cliente</th>
-                    <th className="px-3 py-2 font-medium">Agente</th>
+                    <th className="px-3 py-2 font-medium">Insured</th>
+                    <th className="px-3 py-2 font-medium">Agent</th>
                     <th className="px-3 py-2 font-medium">Ramo</th>
                     <th className="px-3 py-2 font-medium">Vendida</th>
-                    <th className="px-3 py-2 font-medium">Quién pagó</th>
-                    <th className="px-3 py-2 text-right font-medium">Prima vendida</th>
-                    <th className="px-3 py-2 text-right font-medium">Prima cobrada</th>
-                    <th className="px-3 py-2 text-right font-medium">Comisión</th>
+                    <th className="px-3 py-2 font-medium">Who paid</th>
+                    <th className="px-3 py-2 text-right font-medium">Premium sold</th>
+                    <th className="px-3 py-2 text-right font-medium">Premium paid</th>
+                    <th className="px-3 py-2 text-right font-medium">Commission</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -237,7 +237,7 @@ export default function CrucePage() {
                         <span className="flex flex-wrap items-center gap-1.5">
                           {f.cliente}
                           {f.estado === "solo_venta" && <Badge tone="warn">sin cobrar</Badge>}
-                          {f.estado === "solo_statement" && <Badge tone="neutral">no está en ventas</Badge>}
+                          {f.estado === "solo_statement" && <Badge tone="neutral">not in sales</Badge>}
                         </span>
                       </td>
                       <td className="px-3 py-2 text-muted">{f.agente}</td>

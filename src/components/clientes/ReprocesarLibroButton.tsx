@@ -24,7 +24,7 @@ const FASES: Record<string, string> = {
   extrayendo: "The AI is reading the Book…",
   extraido: "Structuring clients and policies…",
   matcheado: "Aplicando cambios al libro…",
-  cerrado: "Libro actualizado.",
+  cerrado: "Book updated.",
 };
 
 type Fase = "idle" | "procesando" | "listo" | "error";

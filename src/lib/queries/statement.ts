@@ -200,7 +200,7 @@ export async function getStatementDetalle(reporteId: string): Promise<StatementD
       agenteSugeridoId: (exc?.agente_sugerido_id as string) ?? null,
       // El score de la EXCEPCION y no el de la linea: son dos numeros distintos. El de la linea
       // es que tan bien matcheo ella sola; este es la confianza del agente que se esta
-      // sugiriendo, que es lo unico que puede decidir si vale la pena ofrecer "Confirmar".
+      // sugiriendo, que es lo unico que puede decidir si vale la pena ofrecer "Confirm".
       scoreSugerencia: exc?.score == null ? null : Number(exc.score),
       agenteSugerido: (exc?.agente_sugerido as string) ?? null,
       oficinaSugeridaId: (exc?.oficina_sugerida_id as string) ?? null,
@@ -256,10 +256,10 @@ export async function reabrirStatement(reporteId: string): Promise<void> {
 // una pregunta que se responde agrupando por esta clave, y no se puede responder agrupando por una
 // nota escrita a mano, donde el mismo concepto aparece como "MVR", "mvr", "M.V.R." y "vehiculos".
 export const CATEGORIAS_AJUSTE: { value: string; label: string; ayuda: string }[] = [
-  { value: "mvr", label: "MVR", ayuda: "Cargo por correr el reporte de vehículo de una cotización" },
+  { value: "mvr", label: "MVR", ayuda: "Charge for running a vehicle report on a quote" },
   { value: "ajuste_aseguradora", label: "Ajuste de la aseguradora", ayuda: "Correcciones o devoluciones que hace el carrier" },
   { value: "cargo_administrativo", label: "Cargo administrativo", ayuda: "Cuotas, fees o cargos de la cuenta de la agencia" },
-  { value: "otro", label: "Otro", ayuda: "Cualquier otra cosa que no sea comisión de un agente" },
+  { value: "otro", label: "Otro", ayuda: "Anything other than an agent's commission" },
   // Distinta de las de arriba: las otras son plata que se movió este mes y suma en el total como
   // gasto de la agencia. Esta NO es plata de este mes — el statement solo la menciona.
   { value: "referencia", label: "Pago de un mes anterior (referencia)", ayuda: "Aparece en el statement pero no es plata de este mes: no suma ni resta" },
@@ -359,7 +359,7 @@ export async function reasignarLinea(params: {
   // poder explicar por que la plata cambio de dueno. Asignar una que no tenia dueno no es corregir
   // a nadie, y pedir un motivo ahi solo agrega friccion.
   if (!motivo && params.agenteAnterior) {
-    throw new Error("Poné el motivo: esta línea ya estaba asignada a " + params.agenteAnterior + ".");
+    throw new Error("Give a reason: this line was already assigned to " + params.agenteAnterior + ".");
   }
 
   const { data: agente, error: errAg } = await supabase
@@ -513,7 +513,7 @@ export async function getStatementsConsolidados(reporteIds: string[]): Promise<S
     return {
       id: String(l.id),
       reporteId: String(l.reporte_id),
-      compania: cab?.aseguradora?.nombre ?? "Sin compañía",
+      compania: cab?.aseguradora?.nombre ?? "No carrier",
       periodo: cab?.periodo ?? null,
       numeroPoliza: (l.numero_poliza_crudo as string) ?? null,
       cliente: (l.cliente as string) ?? (l.nombre_asegurado_crudo as string) ?? null,
@@ -530,7 +530,7 @@ export async function getStatementsConsolidados(reporteIds: string[]): Promise<S
 
   const reportes = ((cabeceras ?? []) as unknown as Cab[]).map((c) => ({
     id: c.id,
-    compania: c.aseguradora?.nombre ?? "Sin compañía",
+    compania: c.aseguradora?.nombre ?? "No carrier",
     periodo: c.periodo,
     monto: Number(c.monto_total ?? 0),
   }));
@@ -573,7 +573,7 @@ export async function agregarLineaManual(reporteId: string, l: LineaManual): Pro
     p_agente_id: l.agenteId || null,
     p_motivo: l.motivo || null,
   });
-  if (error) throw new Error(error.message || "No se pudo agregar la línea.");
+  if (error) throw new Error(error.message || "Could not add the line.");
   return String(data);
 }
 
@@ -582,5 +582,5 @@ export async function borrarLineaManual(lineaId: string, motivo?: string | null)
     p_linea_id: lineaId,
     p_motivo: motivo ?? null,
   });
-  if (error) throw new Error(error.message || "No se pudo borrar la línea.");
+  if (error) throw new Error(error.message || "Could not delete the line.");
 }

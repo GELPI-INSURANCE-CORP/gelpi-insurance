@@ -76,7 +76,7 @@ export default function BorrarStatement({
         Borrar statement
       </Button>
 
-      <Modal open={abierto} onClose={() => setAbierto(false)} title="Borrar el statement">
+      <Modal open={abierto} onClose={() => setAbierto(false)} title="Delete the statement">
         <div className="flex flex-col gap-3 text-[13px]">
           <div className="flex items-start gap-2 rounded-lg border border-bad-fg/30 bg-bad-bg px-3 py-2.5 text-bad-fg">
             <AlertTriangle size={16} className="mt-0.5 flex-shrink-0" />

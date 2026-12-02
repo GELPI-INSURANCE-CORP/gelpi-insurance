@@ -206,7 +206,7 @@ export function esReporteReintentable(r: Pick<ReporteExistente, "estado" | "upda
 export class DuplicadoError extends Error {
   reporte: ReporteExistente | null;
   constructor(reporte: ReporteExistente | null = null) {
-    super("Archivo idéntico ya subido (mismo hash).");
+    super("An identical file was already uploaded (same hash).");
     this.name = "DuplicadoError";
     this.reporte = reporte;
   }
@@ -279,7 +279,7 @@ export async function uploadReporte({
     // en estado 'subido' y su fila lo muestra como pendiente de extracción.
     await supabase
       .from("reportes")
-      .update({ estado: "error", error: "No se pudo invocar la extracción automática." })
+      .update({ estado: "error", error: "Could not start the automatic extraction." })
       .eq("id", reporteId);
   }
 
@@ -683,7 +683,7 @@ export async function borrarReporte(reporteId: string, motivo: string): Promise<
   // queda es un archivo huérfano que no estorba a nadie porque al subir se usa upsert.
   if (previo?.storage_path) {
     const { error: errStorage } = await supabase.storage.from("reportes").remove([previo.storage_path]);
-    if (errStorage) console.warn("El statement se borró, pero su archivo quedó en el storage:", errStorage.message);
+    if (errStorage) console.warn("The statement was deleted, but its file stayed in storage:", errStorage.message);
   }
 
   const r = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | undefined;

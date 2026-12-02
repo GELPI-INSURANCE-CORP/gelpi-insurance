@@ -34,7 +34,7 @@ import { porQue } from "@/lib/errores";
 const ESTADOS_REPORTE: Record<string, string> = {
   subido: "Subido",
   extrayendo: "Extrayendo",
-  extraido: "Extraído",
+  extraido: "Extracted",
   matcheado: "Matcheado",
   cerrado: "Finalizado",
   error: "Error",
@@ -270,7 +270,7 @@ export default function SubirPage() {
       setBonoResumen(bono);
     } catch (err) {
       if (solicitudLineasRef.current !== reporte.id) return;
-      setPageError(porQue(err, "No se pudo cargar la vista previa de extracción."));
+      setPageError(porQue(err, "Could not load the extraction preview."));
     } finally {
       if (solicitudLineasRef.current === reporte.id) setLoadingLineas(false);
     }
@@ -327,7 +327,7 @@ export default function SubirPage() {
       await reintentarExtraccion(reporte.id);
       refreshReportes();
     } catch (err) {
-      setPageError(porQue(err, "No se pudo reintentar la extracción."));
+      setPageError(porQue(err, "Could not retry the extraction."));
     }
   }
 
@@ -438,7 +438,7 @@ export default function SubirPage() {
         <div className="flex items-center gap-2 rounded-lg border border-bad-fg/30 bg-bad-bg px-4 py-3 text-[13px] text-bad-fg">
           <AlertTriangle size={16} className="flex-shrink-0" />
           <span className="flex-1">{pageError}</span>
-          <button type="button" onClick={() => setPageError(null)} aria-label="Cerrar" className="flex-shrink-0">
+          <button type="button" onClick={() => setPageError(null)} aria-label="Close" className="flex-shrink-0">
             <X size={14} />
           </button>
         </div>
@@ -462,10 +462,10 @@ export default function SubirPage() {
         <div className="mt-2 flex flex-col gap-2 border-l-2 border-border pl-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="mr-0.5 text-xs text-muted">Por aseguradora:</span>
-            <Badge tone="info">Statement de comisiones</Badge>
-            <Badge tone="info">Reporte de producción / nuevo negocio</Badge>
+            <Badge tone="info">Commission statement</Badge>
+            <Badge tone="info">Production / new business report</Badge>
             <Badge tone="info">Book of business del carrier</Badge>
-            <Badge tone="info">Cancelaciones y pendientes de cancelación</Badge>
+            <Badge tone="info">Cancellations and pending cancellations</Badge>
             <Badge tone="info">Renovaciones</Badge>
             <Badge tone="info">Chargebacks y ajustes</Badge>
             <Badge tone="info">Resumen anual (1099)</Badge>
@@ -504,7 +504,7 @@ export default function SubirPage() {
               <BorrarSeleccionados
                 reportes={reportesSeleccionados.map((r) => ({
                   id: r.id,
-                  nombre: `${r.aseguradora?.nombre ?? "Sin compañía"} · ${r.periodo ?? r.nombre_archivo ?? "sin período"}`,
+                  nombre: `${r.aseguradora?.nombre ?? "No carrier"} · ${r.periodo ?? r.nombre_archivo ?? "no period"}`,
                   lineas: Number(r.lineas_reales ?? 0),
                 }))}
                 onBorrado={() => {
@@ -600,7 +600,7 @@ export default function SubirPage() {
             className="w-44"
           />
           {/* Exportar vive con los filtros y no arriba a la derecha: es una acción sobre lo que
-              estás mirando en este momento, no una acción principal. Al lado de "Subir statement"
+              estás mirando en este momento, no una acción principal. Al lado de "Upload statement"
               competía con él y no se distinguía cuál era cuál. */}
           <button
             type="button"
@@ -709,11 +709,11 @@ export default function SubirPage() {
                           </td>
                           {/* La compañía es lo primero que se busca con el ojo al barrer la lista,
                               así que va primera y en negrita. Debajo, el tipo de papel, que casi
-                              siempre dice "Statement de comisiones" y por eso no merece una columna
+                              siempre dice "Commission statement" y por eso no merece una columna
                               propia — solo importa cuando NO es eso. */}
                           {/* El que llegó pegado a otro va con sangría y un codo, para que se lea
                               como parte de esa subida y no como un archivo más. Y no repite
-                              "Sin compañía": el QuoteReport no tiene compañía porque trae las de
+                              "No carrier": el QuoteReport no tiene compañía porque trae las de
                               todas, decirlo así no le aporta nada a nadie. */}
                           {/* En un statement lo que se busca con el ojo es la compañía, así que
                               va grande. En un MVR no: la compañía es un detalle y lo que importa
@@ -725,9 +725,9 @@ export default function SubirPage() {
                               const esCargo = r.tipo === "mvr";
                               const compania = r.aseguradora?.nombre ?? null;
                               const tipo = TIPOS_REPORTE[r.tipo] ?? r.tipo;
-                              const arriba = esCargo ? tipo : compania ?? (r.subido_con_id ? tipo : "Sin compañía");
+                              const arriba = esCargo ? tipo : compania ?? (r.subido_con_id ? tipo : "No carrier");
                               const abajo = esCargo
-                                ? compania ?? "Sin compañía"
+                                ? compania ?? "No carrier"
                                 : r.tipo !== "comision_aseguradora" && !(r.subido_con_id && !compania)
                                   ? tipo
                                   : null;
@@ -753,7 +753,7 @@ export default function SubirPage() {
                             {r.mes_statement ? (
                               <span className="text-foreground">{mesLabel(r.mes_statement, idioma)}</span>
                             ) : (
-                              <span className="text-warn-fg">Sin mes</span>
+                              <span className="text-warn-fg">No month</span>
                             )}
                           </td>
                           {/* El monto es lo que se viene a buscar, así que va en negrita y alineado
@@ -815,7 +815,7 @@ export default function SubirPage() {
                                   {r.error ? (
                                     <span className="text-xs text-bad-fg">{r.error}</span>
                                   ) : (
-                                    <span className="text-xs text-bad-fg">La extracción no respondió a tiempo.</span>
+                                    <span className="text-xs text-bad-fg">The extraction did not answer in time.</span>
                                   )}
                                   <button
                                     type="button"

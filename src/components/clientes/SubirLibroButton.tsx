@@ -138,7 +138,7 @@ export default function SubirLibroButton({
                   {reintentando ? "Reintentando…" : "Reintentar"}
                 </button>
               ) : fase === "listo" || fase === "error" ? (
-                <button type="button" className="text-xs underline" onClick={() => setFase("idle")}>Cerrar</button>
+                <button type="button" className="text-xs underline" onClick={() => setFase("idle")}>Close</button>
               ) : undefined
             }
           >

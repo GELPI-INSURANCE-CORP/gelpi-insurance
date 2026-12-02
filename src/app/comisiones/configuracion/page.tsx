@@ -46,9 +46,9 @@ const TABS = [
   { key: "admin", label: "Ficha del administrador" },
   { key: "alias", label: "Alias de la agencia" },
   { key: "umbrales", label: "Umbrales de match" },
-  { key: "ia", label: "Conexión de IA" },
+  { key: "ia", label: "AI connection" },
   { key: "plantillas", label: "Plantillas por aseguradora" },
-  { key: "oficinas", label: "Oficinas y permisos" },
+  { key: "oficinas", label: "Offices and permissions" },
 ];
 
 // El idioma es lo primero de Settings a propósito: si alguien entra acá porque no entiende la
@@ -86,7 +86,7 @@ function ConfiguracionContent() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-lg font-semibold text-foreground">Configuración</h1>
+      <h1 className="text-lg font-semibold text-foreground">Settings</h1>
       <Card className="overflow-hidden">
         <Tabs tabs={TABS} active={active} onChange={cambiarTab} />
         <div className="p-4">
@@ -217,18 +217,18 @@ function SeccionAdmin() {
       ) : (
         <div className="flex flex-col gap-5">
           <div>
-            <h3 className="text-[13px] font-semibold text-foreground mb-3">Agente</h3>
+            <h3 className="text-[13px] font-semibold text-foreground mb-3">Agent</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field label="Nombre">
                 <TextInput value={nombre} onChange={(e) => setNombre(e.target.value)} />
               </Field>
-              <Field label="Código">
+              <Field label="Code">
                 <TextInput value={codigo} onChange={(e) => setCodigo(e.target.value)} />
               </Field>
               <Field label="Email">
                 <TextInput type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
               </Field>
-              <Field label="Teléfono">
+              <Field label="Phone">
                 <TextInput value={telefono} onChange={(e) => setTelefono(e.target.value)} />
               </Field>
             </div>
@@ -236,12 +236,12 @@ function SeccionAdmin() {
 
           {oficina && (
             <div>
-              <h3 className="text-[13px] font-semibold text-foreground mb-3">Oficina matriz</h3>
+              <h3 className="text-[13px] font-semibold text-foreground mb-3">Head office</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <Field label="Nombre">
                   <TextInput value={ofNombre} onChange={(e) => setOfNombre(e.target.value)} />
                 </Field>
-                <Field label="Dirección">
+                <Field label="Address">
                   <TextInput value={ofDireccion} onChange={(e) => setOfDireccion(e.target.value)} />
                 </Field>
               </div>
@@ -250,7 +250,7 @@ function SeccionAdmin() {
 
           <div>
             <Button variant="primary" onClick={guardar} disabled={saving}>
-              {saving ? "Guardando…" : "Guardar"}
+              {saving ? "Guardando…" : "Save"}
             </Button>
           </div>
         </div>
@@ -300,7 +300,7 @@ function SeccionAlias() {
       {loading ? (
         <Loading />
       ) : alias.length === 0 ? (
-        <EmptyState title="Sin alias" subtitle="Agregá el primer alias de la agencia." />
+        <EmptyState title="No aliases" subtitle="Add the agency's first alias." />
       ) : (
         <div className="divide-y divide-border border border-border rounded-lg">
           {alias.map((a) => (
@@ -358,8 +358,8 @@ function SeccionUmbrales() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
           <UmbralInput label="Umbral auto (%)" value={config.umbral_auto} onSave={(v) => guardar("umbral_auto", v)} saving={saving === "umbral_auto"} />
           <UmbralInput label="Umbral mismatch (%)" value={config.umbral_mismatch} onSave={(v) => guardar("umbral_mismatch", v)} saving={saving === "umbral_mismatch"} />
-          <UmbralInput label="Días para 'Atrasada'" value={config.dias_atrasada} onSave={(v) => guardar("dias_atrasada", v)} saving={saving === "dias_atrasada"} />
-          <UmbralInput label="Ventana vigencia (días)" value={config.ventana_dias_vigencia} onSave={(v) => guardar("ventana_dias_vigencia", v)} saving={saving === "ventana_dias_vigencia"} />
+          <UmbralInput label="Days before 'Overdue'" value={config.dias_atrasada} onSave={(v) => guardar("dias_atrasada", v)} saving={saving === "dias_atrasada"} />
+          <UmbralInput label="Effective-date window (days)" value={config.ventana_dias_vigencia} onSave={(v) => guardar("ventana_dias_vigencia", v)} saving={saving === "ventana_dias_vigencia"} />
         </div>
       )}
       <div className="mt-5 pt-4 border-t border-border text-xs text-muted leading-relaxed">
@@ -381,7 +381,7 @@ function UmbralInput({ label, value, onSave, saving }: { label: string; value: n
       <div className="flex items-center gap-2">
         <TextInput type="number" value={v} onChange={(e) => setV(e.target.value)} />
         <Button size="sm" onClick={() => onSave(Number(v))} disabled={saving || Number(v) === value}>
-          {saving ? "…" : "Guardar"}
+          {saving ? "…" : "Save"}
         </Button>
       </div>
     </Field>
@@ -391,7 +391,7 @@ function UmbralInput({ label, value, onSave, saving }: { label: string; value: n
 /* ========================= Conexión de IA ========================= */
 
 const MODELOS_IA = [
-  { value: "gpt-4o-mini", label: "gpt-4o-mini (recomendado, económico)" },
+  { value: "gpt-4o-mini", label: "gpt-4o-mini (recommended, cheap)" },
   { value: "gpt-4o", label: "gpt-4o" },
   { value: "gpt-4.1-mini", label: "gpt-4.1-mini" },
   { value: "gpt-4.1", label: "gpt-4.1" },
@@ -436,7 +436,7 @@ function SeccionIA() {
       await guardarConfigIA(apiKey.trim() || null, model);
       setApiKey("");
       cargar();
-      showToast("Conexión de IA guardada.");
+      showToast("AI connection saved.");
     } finally {
       setSaving(false);
     }
@@ -505,10 +505,10 @@ function SeccionIA() {
       <div className="flex items-center gap-2">
         <Button onClick={probar} disabled={testing}>
           <Sparkles className="w-3.5 h-3.5" />
-          {testing ? "Probando…" : "Probar conexión"}
+          {testing ? "Probando…" : "Test the connection"}
         </Button>
         <Button variant="primary" onClick={guardar} disabled={saving}>
-          {saving ? "Guardando…" : "Guardar"}
+          {saving ? "Guardando…" : "Save"}
         </Button>
       </div>
 
@@ -600,9 +600,9 @@ function SeccionPlantillas() {
           <table className="w-full text-[13px]">
             <thead>
               <tr className="text-left text-muted bg-background/60">
-                <th className="px-4 py-2.5 font-medium">Aseguradora</th>
-                <th className="px-4 py-2.5 font-medium">Código</th>
-                <th className="px-4 py-2.5 font-medium">Última actualización</th>
+                <th className="px-4 py-2.5 font-medium">Carrier</th>
+                <th className="px-4 py-2.5 font-medium">Code</th>
+                <th className="px-4 py-2.5 font-medium">Last updated</th>
                 <th className="px-4 py-2.5 font-medium" />
               </tr>
             </thead>
@@ -655,12 +655,12 @@ function SeccionPlantillas() {
         />
       )}
 
-      <Modal open={nuevaOpen} onClose={() => { setNuevaOpen(false); setErrorCrear(null); }} title="Nueva aseguradora">
+      <Modal open={nuevaOpen} onClose={() => { setNuevaOpen(false); setErrorCrear(null); }} title="New carrier">
         <div className="flex flex-col gap-3">
           <Field label="Nombre">
             <TextInput value={nombre} onChange={(e) => setNombre(e.target.value)} />
           </Field>
-          <Field label="Código">
+          <Field label="Code">
             <TextInput value={codigo} onChange={(e) => setCodigo(e.target.value)} />
           </Field>
           {errorCrear && <p className="text-xs text-bad-fg">{errorCrear}</p>}
@@ -689,7 +689,7 @@ function PlantillaModal({ aseguradora, onClose, onSaved }: { aseguradora: Asegur
     try {
       parsed = JSON.parse(texto);
     } catch {
-      setError("JSON inválido.");
+      setError("Invalid JSON.");
       return;
     }
     setSaving(true);
@@ -712,7 +712,7 @@ function PlantillaModal({ aseguradora, onClose, onSaved }: { aseguradora: Asegur
           Cancelar
         </Button>
         <Button variant="primary" onClick={guardar} disabled={saving}>
-          {saving ? "Guardando…" : "Guardar plantilla"}
+          {saving ? "Guardando…" : "Save template"}
         </Button>
       </div>
     </Modal>
@@ -749,7 +749,7 @@ function SeccionOficinas() {
     <div>
       <div className="flex items-center justify-between border border-border rounded-lg px-4 py-3 mb-4">
         <div>
-          <div className="text-[13px] font-medium text-foreground">Acceso de agentes individuales (función no implementada)</div>
+          <div className="text-[13px] font-medium text-foreground">Individual agent access (not implemented yet)</div>
           <div className="text-xs text-muted">
             Este switch todavía no restringe nada: hoy cualquier usuario con login ve los datos de todas las oficinas
             y agentes. No crees ni compartas logins de agente asumiendo que esto los limita a su propia ficha.
@@ -778,7 +778,7 @@ function SeccionOficinas() {
           <table className="w-full text-[13px]">
             <thead>
               <tr className="text-left text-muted bg-background/60">
-                <th className="px-4 py-2.5 font-medium">Oficina</th>
+                <th className="px-4 py-2.5 font-medium">Office</th>
                 <th className="px-4 py-2.5 font-medium">Gerente</th>
                 <th className="px-4 py-2.5 font-medium text-right">% Override</th>
               </tr>
@@ -811,12 +811,12 @@ function OficinaRow({ oficina }: { oficina: { id: string; nombre: string; pct_ov
   return (
     <tr className="border-t border-border">
       <td className="px-4 py-2.5 font-medium">{oficina.nombre}</td>
-      <td className="px-4 py-2.5 text-muted">{oficina.gerente?.nombre ?? "Sin encargado"}</td>
+      <td className="px-4 py-2.5 text-muted">{oficina.gerente?.nombre ?? "No manager"}</td>
       <td className="px-4 py-2.5">
         <div className="flex items-center justify-end gap-2">
           <TextInput type="number" value={pct} onChange={(e) => setPct(e.target.value)} className="w-20 text-right" />
           <Button size="sm" onClick={guardar} disabled={saving || Number(pct) === oficina.pct_override}>
-            {saving ? "…" : "Guardar"}
+            {saving ? "…" : "Save"}
           </Button>
         </div>
       </td>

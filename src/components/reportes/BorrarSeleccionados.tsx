@@ -173,7 +173,7 @@ export default function BorrarSeleccionados({
             <Button variant="secondary" onClick={cerrar} disabled={borrando}>
               {error ? "Close" : "Cancel"}
             </Button>
-            {/* Con un error en pantalla, "Borrar" vuelve a intentar lo que quedo, y por eso sigue
+            {/* Con un error en pantalla, "Delete" vuelve a intentar lo que quedo, y por eso sigue
                 disponible. Lo que no puede pasar es que el usuario cierre sin haber visto por que
                 fallo: de eso se encarga `cerrar`, que refresca recien al salir. */}
             <Button variant="primary" onClick={borrar} disabled={borrando || !motivo.trim()}>

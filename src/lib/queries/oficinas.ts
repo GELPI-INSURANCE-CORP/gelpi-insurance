@@ -125,7 +125,7 @@ export async function listOficinasResumen(periodo?: string, aseguradoraId?: stri
     const denom = conteo.auto + conteo.confirmado + excep;
     return {
       ...o,
-      gerenteNombre: (o as unknown as { gerente?: { nombre: string } }).gerente?.nombre ?? "Sin encargado",
+      gerenteNombre: (o as unknown as { gerente?: { nombre: string } }).gerente?.nombre ?? "No manager",
       numAgentes: ag.count,
       polizasActivas: polizasPorOficina.get(o.id) ?? 0,
       comisionMes: conteo.monto,

@@ -14,7 +14,7 @@
 //
 // Un "no se pudo" sin motivo es peor que un error feo: con el motivo, Arturo sabe si falta subir
 // un archivo, si hay un permiso mal, o si tiene que llamarme. Sin el motivo, adivina.
-export function porQue(e: unknown, fallback = "No se pudo completar la operación."): string {
+export function porQue(e: unknown, fallback = "Could not complete the operation."): string {
   if (e instanceof Error && e.message) return e.message;
   if (e && typeof e === "object") {
     const o = e as Record<string, unknown>;

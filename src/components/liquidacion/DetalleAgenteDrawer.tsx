@@ -140,7 +140,7 @@ export default function DetalleAgenteDrawer({
     if (ids.length === 0) return;
     void conGuardado(async () => {
       const r = await clasificarNegocio(ids, esNuevo, `Desde el pago de ${nombre}, ${etiquetaPeriodo}`);
-      const que = esNuevo ? "negocio nuevo" : "renovación";
+      const que = esNuevo ? "negocio nuevo" : "renewal";
       const extra = r.lineasAlcanzadas > ids.length
         ? ` Alcanzó ${r.lineasAlcanzadas} líneas en total, porque las demás líneas de esas mismas pólizas la siguen.`
         : "";
@@ -184,7 +184,7 @@ export default function DetalleAgenteDrawer({
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div className="text-[13px] text-muted">
-              {lineas.length} línea{lineas.length === 1 ? "" : "s"} · {polizas} póliza{polizas === 1 ? "" : "s"} ·{" "}
+              {lineas.length} línea{lineas.length === 1 ? "" : "s"} · {polizas} polic{polizas === 1 ? "y" : "ies"} ·{" "}
               {new Set(lineas.map((l) => l.compania)).size} compañía
               {new Set(lineas.map((l) => l.compania)).size === 1 ? "" : "s"}
             </div>
@@ -303,7 +303,7 @@ export default function DetalleAgenteDrawer({
                         </td>
                         <td className="px-3 py-2">
                           {/* Para las que no se pudieron clasificar, acá va el por qué: es la
-                              diferencia entre "el sistema falló" y "la compañía no lo dijo".
+                              diferencia entre "the system failed" y "the carrier did not say".
                               Va corto, con el motivo completo en el globito: el texto entero en
                               la celda hacía tres renglones por fila y empujaba los botones de
                               decidir fuera de la pantalla, que es justo lo que se viene a hacer

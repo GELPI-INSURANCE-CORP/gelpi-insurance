@@ -148,7 +148,7 @@ async function getLiquidacionEnVivo(periodo: string): Promise<Liquidacion> {
     return {
       agenteId: a.id,
       nombre: a.nombre,
-      oficinaNombre: (a.oficina_id && oficinaPorId.get(a.oficina_id)) || "Sin oficina",
+      oficinaNombre: (a.oficina_id && oficinaPorId.get(a.oficina_id)) || "No office",
       esDuenoOficina: Boolean(a.es_dueno_oficina),
       activo: a.activo,
       pct,
@@ -240,7 +240,7 @@ export async function getLiquidacion(periodo: string): Promise<Liquidacion> {
       return {
         agenteId: d.agente_id,
         nombre: d.agente_nombre,
-        oficinaNombre: (hoy?.oficina_id && oficinaPorId.get(hoy.oficina_id)) || "Sin oficina",
+        oficinaNombre: (hoy?.oficina_id && oficinaPorId.get(hoy.oficina_id)) || "No office",
         esDuenoOficina: Boolean(hoy?.es_dueno_oficina),
         activo: hoy?.activo ?? false,
         pct: Number(d.pct ?? 0),
@@ -297,7 +297,7 @@ export async function cerrarLiquidacion(periodo: string): Promise<void> {
   // comisión conciliada, y dejarlo fuera del recibo borraría su venta del mes.
   const conMovimiento = viva.filas.filter((f) => f.comisionRecibida !== 0 || f.primaNuevo !== 0);
   if (conMovimiento.length === 0) {
-    throw new Error("No hay comisiones conciliadas en este período, no hay nada que cerrar.");
+    throw new Error("There are no matched commissions in this period, nothing to close.");
   }
 
   const { data: usuario } = await supabase.auth.getUser();
@@ -314,7 +314,7 @@ export async function cerrarLiquidacion(periodo: string): Promise<void> {
   if (errCab) {
     // El período es unique: si ya estaba cerrado, decirlo en criollo en vez de mostrar el error de
     // Postgres, porque el caso normal es haberle dado dos veces al botón.
-    if (errCab.code === "23505") throw new Error("Este período ya está cerrado. Reabrilo si necesitás recalcularlo.");
+    if (errCab.code === "23505") throw new Error("This period is already closed. Reopen it if you need to recalculate.");
     throw errCab;
   }
 

@@ -7,18 +7,18 @@ import { porQue } from "@/lib/errores";
 
 const TIPOS = [
   { value: "contingencia_aseguradora", label: "Contingencia de aseguradora" },
-  { value: "spiff_campana", label: "SPIFF / campaña" },
+  { value: "spiff_campana", label: "SPIFF / campaign" },
   { value: "override_manager", label: "Override de manager" },
-  { value: "retencion", label: "Retención" },
+  { value: "retencion", label: "Retention" },
   { value: "volumen", label: "Volumen" },
   { value: "otro", label: "Otro" },
 ];
 
 const REGLAS = [
   { value: "manual", label: "Manual" },
-  { value: "proporcional_produccion", label: "Proporcional a producción" },
+  { value: "proporcional_produccion", label: "Proportional to production" },
   { value: "fijo_por_oficina", label: "Fijo por oficina" },
-  { value: "proporcional_retencion", label: "Proporcional a retención" },
+  { value: "proporcional_retencion", label: "Proportional to retention" },
 ];
 
 export default function NuevoBonoModal({
@@ -50,7 +50,7 @@ export default function NuevoBonoModal({
       return;
     }
     if (periodo.trim() && !/^\d{4}-(0[1-9]|1[0-2])$/.test(periodo.trim())) {
-      setError("Período inválido: usá el formato AAAA-MM (ej: 2026-09).");
+      setError("Invalid period: use the format YYYY-MM (e.g.: 2026-09).");
       return;
     }
     setSaving(true);
@@ -83,10 +83,10 @@ export default function NuevoBonoModal({
         <Field label="Nombre">
           <TextInput value={nombre} onChange={(e) => setNombre(e.target.value)} />
         </Field>
-        <Field label="Aseguradora">
+        <Field label="Carrier">
           <Select value={aseguradoraId} onChange={setAseguradoraId} options={[{ value: "", label: "N/A" }, ...aseguradoras.map((a) => ({ value: a.id, label: a.nombre }))]} />
         </Field>
-        <Field label="Período (AAAA-MM)">
+        <Field label="Period (YYYY-MM)">
           <TextInput value={periodo} onChange={(e) => setPeriodo(e.target.value)} placeholder="2026-09" />
         </Field>
         <Field label="Monto total">
@@ -96,7 +96,7 @@ export default function NuevoBonoModal({
           <Select value={regla} onChange={setRegla} options={REGLAS} />
         </Field>
         {regla === "fijo_por_oficina" && (
-          <Field label="Oficina">
+          <Field label="Office">
             <Select value={oficinaId} onChange={setOficinaId} options={[{ value: "", label: "Seleccionar…" }, ...oficinas.map((o) => ({ value: o.id, label: o.nombre }))]} />
           </Field>
         )}

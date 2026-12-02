@@ -12,9 +12,9 @@ export async function signIn(email: string, password: string) {
 // también para dar un mensaje claro antes de ir al servidor.
 export const REGLAS_CLAVE = [
   { texto: "Al menos 12 caracteres", ok: (v: string) => v.length >= 12 },
-  { texto: "Una minúscula", ok: (v: string) => /[a-z]/.test(v) },
-  { texto: "Una mayúscula", ok: (v: string) => /[A-Z]/.test(v) },
-  { texto: "Un número", ok: (v: string) => /[0-9]/.test(v) },
+  { texto: "A lowercase letter", ok: (v: string) => /[a-z]/.test(v) },
+  { texto: "An uppercase letter", ok: (v: string) => /[A-Z]/.test(v) },
+  { texto: "A number", ok: (v: string) => /[0-9]/.test(v) },
 ];
 
 export function clavesInvalidas(clave: string): string[] {
@@ -27,13 +27,13 @@ export function clavesInvalidas(clave: string): string[] {
 export async function changePassword(claveActual: string, claveNueva: string) {
   const { data: userData } = await supabase.auth.getUser();
   const email = userData.user?.email;
-  if (!email) throw new Error("No hay una sesión activa.");
+  if (!email) throw new Error("There is no active session.");
 
   const { error: credError } = await supabase.auth.signInWithPassword({
     email,
     password: claveActual,
   });
-  if (credError) throw new Error("La contraseña actual no es correcta.");
+  if (credError) throw new Error("The current password is not correct.");
 
   const { error } = await supabase.auth.updateUser({ password: claveNueva });
   if (error) throw error;

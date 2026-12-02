@@ -114,7 +114,7 @@ export async function listAgentesDirectorio(): Promise<AgenteDirectorioItem[]> {
 
   return rows.map((a) => ({
     ...a,
-    oficinaNombre: a.oficina?.nombre ?? "Sin oficina",
+    oficinaNombre: a.oficina?.nombre ?? "No office",
     comisionMes: comisionPorAgente.get(a.id) ?? 0,
     excepcionesAbiertas: excepcionesPorAgente.get(a.id) ?? 0,
     esEncargado: encargadoIds.has(a.id),

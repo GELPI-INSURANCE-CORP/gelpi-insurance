@@ -71,7 +71,7 @@ export function Topbar({ onMenu }: { onMenu?: () => void }) {
           type="button"
           onClick={onMenu}
           className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg border border-border md:hidden"
-          aria-label="Abrir menú"
+          aria-label="Open menu"
         >
           <Menu size={18} />
         </button>
@@ -86,8 +86,8 @@ export function Topbar({ onMenu }: { onMenu?: () => void }) {
             type="search"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar cliente, póliza o agente…"
-            aria-label="Buscar cliente, póliza o agente"
+            placeholder="Search insured, policy or agent…"
+            aria-label="Search insured, policy or agent"
             className="w-full bg-transparent text-foreground outline-none placeholder:text-muted"
           />
         </form>
