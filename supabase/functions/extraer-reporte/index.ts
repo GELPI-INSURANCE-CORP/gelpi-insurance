@@ -320,10 +320,15 @@ function clasificacionInicial(f: Record<string, unknown>): { estado: string; reg
   return { estado: "pendiente", regla: null };
 }
 
+// Las seis canastas en que cae todo. Se usan en dos lugares -- para reconocer un valor que ya
+// viene traducido, y para no repetir abajo una palabra que ya es la nuestra -- y por eso viven
+// en un solo sitio: una lista duplicada es una lista que algun dia dice dos cosas distintas.
+const NUESTRAS_CANASTAS = ["nueva", "renovacion", "endoso", "cancelacion", "ajuste", "otro"];
+
 function coerceTipoTransaccion(v: unknown): TipoTransaccion {
   if (!v) return "otro";
   const s = String(v).trim().toUpperCase();
-  if (["nueva", "renovacion", "endoso", "cancelacion", "ajuste", "otro"].includes(s.toLowerCase())) {
+  if (NUESTRAS_CANASTAS.includes(s.toLowerCase())) {
     return s.toLowerCase() as TipoTransaccion;
   }
   const exacto = TIPO_TRANSACCION_CODES[s];
@@ -364,6 +369,31 @@ function tipoDeTransaccion(f: Record<string, unknown>): TipoTransaccion {
   if (/cancel/.test(seccion)) return "cancelacion";
   if (/endorse|endoso/.test(seccion)) return "endoso";
   return propio;
+}
+
+// La palabra que escribió la compañía, guardada tal cual.
+//
+// Arturo, 2 de diciembre, mirando el statement de Kemper: "te dice si es un endorse, un cnxfinal,
+// una poliza new o un renewal, esa informacion hace falta en el transaccion code... creo que falta
+// informacion". Tenía razón, y el problema no era la clasificación: Kemper manda ENDORSE /
+// WriteOff / New / CnxFinal / Renewal y los cinco se reconocen bien. El problema es que después
+// de traducirlos, el texto original se tiraba.
+//
+// Y eso borra diferencias que SÍ importan. "CnxFinal" (una cancelación definitiva) y un "Cancel"
+// cualquiera terminaban los dos como "Cancellation". "WriteOff" (plata que la compañía da por
+// perdida) quedaba igual que un "ADJ". Las seis canastas sirven para calcular; la palabra de la
+// compañía sirve para auditar, que es justo lo que uno necesita cuando el número no cuadra.
+//
+// Es el mismo razonamiento que ya estaba escrito veinte líneas más arriba para la columna de
+// sección — "el dato real se perdería" — solo que nunca se aplicó al código de transacción mismo.
+//
+// Se guarda únicamente cuando aporta: si el archivo ya venía con una de nuestras seis palabras,
+// repetirla abajo no dice nada.
+function codigoOriginal(f: Record<string, unknown>): Record<string, string> {
+  const crudo = String(f.tipo_transaccion ?? "").trim();
+  if (!crudo) return {};
+  if (NUESTRAS_CANASTAS.includes(crudo.toLowerCase())) return {};
+  return { _codigo_original: crudo };
 }
 
 // En el Book, el ramo no siempre llega mapeado: el modelo ve "LOB Class" y "Line of Business" y
@@ -2172,11 +2202,16 @@ Deno.serve(async (req: Request) => {
         // La etiqueta del cargo se guarda tal cual la escribió la compañía. Sin eso, en la
         // pantalla queda un renglón de "-$142,35" sin decir de qué era, y cada compañía lo llama
         // distinto: no hay forma de deducirlo después.
-        campos_extra: esReferenciaPeriodoAnterior(f)
-          ? { ...((f.campos_extra as Record<string, unknown>) ?? {}), categoria_ajuste: "referencia" }
-          : etiquetaDeCargo(f) && clasificacionInicial(f).regla === "cargo_de_la_compania"
-          ? { ...((f.campos_extra as Record<string, unknown>) ?? {}), cargo: etiquetaDeCargo(f) }
-          : f.campos_extra ?? {},
+        // El código original se agrega SIEMPRE, encima de la cadena de arriba, porque es
+        // independiente de que la fila sea una referencia o un cargo: es lo que decía el archivo.
+        campos_extra: {
+          ...(esReferenciaPeriodoAnterior(f)
+            ? { ...((f.campos_extra as Record<string, unknown>) ?? {}), categoria_ajuste: "referencia" }
+            : etiquetaDeCargo(f) && clasificacionInicial(f).regla === "cargo_de_la_compania"
+            ? { ...((f.campos_extra as Record<string, unknown>) ?? {}), cargo: etiquetaDeCargo(f) }
+            : ((f.campos_extra as Record<string, unknown>) ?? {})),
+          ...codigoOriginal(f),
+        },
         confianza: f.confianza ?? extraccion.confianza_promedio ?? null,
         // United pone arriba del statement cuánto pagó el mes ANTERIOR. No es plata de este mes,
         // pero se sumaba al total: un statement de $13,611.70 se mostraba como $9,111.38.

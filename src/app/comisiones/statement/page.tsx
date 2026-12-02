@@ -572,6 +572,9 @@ function StatementContent() {
       "Effective date",
       "Expiration date",
       "Transaction",
+      // El codigo tal cual lo escribio la compania, al lado de nuestra traduccion. Es la columna
+      // que permite cuadrar esta hoja contra el Excel original sin abrir los dos archivos.
+      "Carrier code",
       "Transaction date",
       "Line of business",
       "Premium",
@@ -592,8 +595,12 @@ function StatementContent() {
         l.fechaVigencia ?? "",
         l.fechaVencimiento ?? "",
         TIPOS_TRANSACCION[l.tipoTransaccion] ?? l.tipoTransaccion,
+        l.codigoOriginal ?? "",
         l.fechaStatement ?? "",
-        l.ramo ? (RAMOS[l.ramo] ?? l.ramo) : "",
+        // El mismo respaldo que en la pantalla: si la compania no manda ramo pero manda programa,
+        // va el programa. Si la hoja dijera "Commercial_GL" y el export viniera vacio, serian dos
+        // respuestas distintas a la misma pregunta.
+        l.ramo ? (RAMOS[l.ramo] ?? l.ramo) : (l.programa ?? ""),
         // Con dos decimales igual que la comision: dos columnas de dinero pegadas, una con
         // "1223" y la otra con "110.07", se leen como si fueran cosas distintas.
         l.prima != null ? l.prima.toFixed(2) : "",
@@ -1406,7 +1413,18 @@ function FilaLinea({
   const etiquetaAjuste = l.categoriaAjuste
     ? CATEGORIAS_AJUSTE.find((c) => c.value === l.categoriaAjuste)?.label ?? l.categoriaAjuste
     : l.regla === "cargo_mvr"
-      ? "Cargo por MVR"
+      ? "MVR charge"
+      : null;
+  // La palabra que escribio la compania, mostrada solo cuando no dice lo mismo que la etiqueta.
+  // Kemper manda "New" (etiqueta "New Business"), "ENDORSE" ("Endorsement"), "CnxFinal"
+  // ("Canceled") y "WriteOff" ("Adjustment"): en esos cuatro el archivo dice algo que la canasta
+  // no dice. Manda "Renewal" tambien, que es identico a la etiqueta, y ahi repetirlo seria ruido.
+  const etiquetaCanasta = TIPOS_TRANSACCION[l.tipoTransaccion] ?? l.tipoTransaccion;
+  const igualALaEtiqueta = (a: string, b: string) =>
+    a.toLowerCase().replace(/[^a-z0-9]/g, "") === b.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const codigoCompania =
+    l.codigoOriginal && !igualALaEtiqueta(l.codigoOriginal, etiquetaCanasta)
+      ? l.codigoOriginal
       : null;
   return (
     <tr className={clsx("border-t border-border", selected && "bg-brand-tint/40")}>
@@ -1473,8 +1491,20 @@ function FilaLinea({
       </td>
       <td className="px-4 py-2.5 text-muted">
         <div className="flex flex-col gap-0.5">
-          <span>{etiquetaAjuste ?? TIPOS_TRANSACCION[l.tipoTransaccion] ?? l.tipoTransaccion}</span>
-          {l.ramo && <span className="text-[11px] text-muted/70">{RAMOS[l.ramo] ?? l.ramo}</span>}
+          <span>{etiquetaAjuste ?? etiquetaCanasta}</span>
+          {/* Igual que "File:" debajo del agente: lo que dice el archivo, cuando no coincide con
+              lo que decidio el sistema. Es la diferencia entre poder calcular y poder auditar. */}
+          {codigoCompania && (
+            <span className="text-[11px] text-muted/70">File: {codigoCompania}</span>
+          )}
+          {/* El ramo cuando la compania lo manda; si no, el programa con que vendio la poliza.
+              Kemper no manda ramo en ninguna de sus 490 lineas, pero manda programa en las 490:
+              "Commercial_GL" es lo unico que delata que esa poliza es comercial. */}
+          {(l.ramo || l.programa) && (
+            <span className="text-[11px] text-muted/70">
+              {l.ramo ? RAMOS[l.ramo] ?? l.ramo : l.programa}
+            </span>
+          )}
         </div>
       </td>
       <td className="px-4 py-2.5 text-right tabular-nums">{l.prima != null ? money(l.prima) : "—"}</td>
@@ -1497,7 +1527,7 @@ function FilaLinea({
               {l.productorCrudo &&
                 l.productorCrudo.trim().toUpperCase() !== (l.agente ?? "").trim().toUpperCase() && (
                   <span className="text-[11px] text-muted/70">
-                    Archivo: {l.productorCrudo}
+                    File: {l.productorCrudo}
                   </span>
                 )}
             </>

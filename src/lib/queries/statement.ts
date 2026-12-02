@@ -43,6 +43,20 @@ function delExtra(l: Record<string, unknown>, que: RegExp): string | null {
   return null;
 }
 
+// Igual que delExtra pero para texto suelto: no le exige forma de fecha, solo que la clave
+// enganche y que haya algo escrito. Un guion no es un valor — Kemper manda "-" en las filas que
+// no tienen programa — y por eso se descarta igual que el vacio. Se recorta a 40 porque esto va
+// en un renglon chico debajo del dato principal, no en una columna propia.
+function textoDelExtra(l: Record<string, unknown>, que: RegExp): string | null {
+  const extra = (l.campos_extra as Record<string, unknown>) ?? {};
+  for (const [clave, valor] of Object.entries(extra)) {
+    if (!que.test(clave) || valor == null) continue;
+    const texto = String(valor).trim();
+    if (texto && texto !== "-") return texto.slice(0, 40);
+  }
+  return null;
+}
+
 export interface LineaStatement {
   id: string;
   fila: number | null;
@@ -73,6 +87,15 @@ export interface LineaStatement {
   productorCrudo: string | null;
   // auto / hogar / comercial / ... Sirve para saber si la poliza es comercial o personal.
   ramo: string | null;
+  // La palabra que escribio la compania en su columna de codigo de transaccion, antes de que el
+  // sistema la tradujera a una de las seis canastas. Kemper escribe "CnxFinal", "WriteOff",
+  // "ENDORSE": la canasta sirve para calcular, la palabra para auditar.
+  codigoOriginal: string | null;
+  // El programa o plan con que la compania vendio la poliza (Kemper: BVP, Low Cost,
+  // Commercial_GL, Value Added). Venia en el archivo y no se mostraba. En Kemper es ademas lo
+  // UNICO que dice si la poliza es comercial, porque no manda columna de ramo: sus 490 lineas
+  // tienen ramo nulo y las 490 tienen programa.
+  programa: string | null;
   estadoLinea: string;
   grupo: GrupoLinea;
   // Con qué regla la resolvió el motor, o por qué no pudo. El estado dice "pendiente"; esto dice
@@ -186,6 +209,9 @@ export async function getStatementDetalle(reporteId: string): Promise<StatementD
       fechaVencimiento: delExtra(l, /expir|\bexp\b|venc|hasta/i),
       productorCrudo: (l.productor_crudo as string) ?? null,
       ramo: (l.ramo as string) ?? null,
+      codigoOriginal: textoDelExtra(l, /^_codigo_original$/),
+      // Clave exacta a proposito: "Producer Code" tambien contiene "code" y no es el programa.
+      programa: textoDelExtra(l, /^program(a|me)?$/i),
       estadoLinea,
       grupo: grupoDeEstado(estadoLinea),
       regla: (l.regla_match as string) ?? null,
