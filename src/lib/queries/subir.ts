@@ -60,6 +60,13 @@ export interface Reporte {
   // Cuánta plata trae el statement, sin las líneas que quedaron fuera (el pago del mes anterior
   // que United repite arriba del suyo no es plata de este mes). Es el dato que se viene a buscar.
   monto_total: number;
+  // De esa plata, cuánta todavía no tiene dueño. Mismas líneas que cuenta pendientes_reales, en
+  // dólares. Arturo: "poner los dólares sin asignar ahí afuera" — la lista decía "341" y para
+  // enterarse de que eran $9,740.34 había que entrar al statement y sumarlos a mano.
+  //
+  // NO reemplaza al conteo, va al lado: una línea pendiente puede valer $0.00 (los cargos de MVR
+  // en cero son normales), y con sólo los dólares esa fila se vería resuelta sin estarlo.
+  monto_pendiente: number;
   confianza_promedio: number | null;
   mapeo_columnas: Record<string, string> | null;
   columnas_detectadas: string[] | null;
@@ -425,7 +432,7 @@ function construirQueryReportes(filtros: FiltrosReportes) {
   let q = supabase
     .from("v_reportes")
     .select(
-      "id, tipo, aseguradora_id, nombre_archivo, storage_path, mime, hash_archivo, subido_por, periodo, estado, total_lineas, total_ok, total_excepciones, lineas_reales, ok_reales, pendientes_reales, fuera_reales, mes_statement, subido_con_id, monto_total, confianza_promedio, mapeo_columnas, columnas_detectadas, resumen_ia, error, created_at, updated_at, aseguradora:aseguradoras(nombre)"
+      "id, tipo, aseguradora_id, nombre_archivo, storage_path, mime, hash_archivo, subido_por, periodo, estado, total_lineas, total_ok, total_excepciones, lineas_reales, ok_reales, pendientes_reales, fuera_reales, mes_statement, subido_con_id, monto_total, monto_pendiente, confianza_promedio, mapeo_columnas, columnas_detectadas, resumen_ia, error, created_at, updated_at, aseguradora:aseguradoras(nombre)"
     )
     .order("created_at", { ascending: false })
     .order("id", { ascending: true });

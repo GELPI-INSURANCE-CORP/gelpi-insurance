@@ -226,7 +226,7 @@ export default function SubirPage() {
   // Baja lo que se está viendo, con los mismos números de la pantalla. El contador lo exporta ya
   // resuelto (no el crudo de la fila) para que el Excel no contradiga lo que el usuario vio.
   function exportarCsv() {
-    const encabezado = ["Carrier", "Statement", "Amount", "Lines", "Resolved", "Missing", "Status"];
+    const encabezado = ["Carrier", "Statement", "Amount", "Lines", "Resolved", "Missing", "Missing amount", "Status"];
     const filas = reportesVisibles.map((r) =>
       [
         r.aseguradora?.nombre ?? "",
@@ -235,6 +235,7 @@ export default function SubirPage() {
         r.lineas_reales ?? 0,
         r.ok_reales ?? 0,
         r.pendientes_reales ?? 0,
+        Number(r.monto_pendiente ?? 0).toFixed(2),
         estadoReporteBadge(r, t).label,
       ]
         .map((c) => `"${String(c).replace(/"/g, '""')}"`)
@@ -775,9 +776,22 @@ export default function SubirPage() {
                             {leyendo ? (
                               "—"
                             ) : (r.pendientes_reales ?? 0) > 0 ? (
-                              <span className="rounded-md bg-warn-bg px-2 py-0.5 font-medium text-warn-fg">
-                                {r.pendientes_reales}
-                              </span>
+                              <div className="flex flex-col items-end gap-0.5">
+                                <span className="rounded-md bg-warn-bg px-2 py-0.5 font-medium text-warn-fg">
+                                  {r.pendientes_reales}
+                                </span>
+                                {/* LA PLATA VA DEBAJO DEL CONTEO, NO EN SU LUGAR.
+                                    "341" no dice nada; "$9,740.34" dice que hay que entrar ya. Pero
+                                    el conteo no se puede quitar: una línea pendiente puede valer
+                                    $0.00 y con sólo los dólares la fila se vería resuelta sin
+                                    estarlo. Comprobado en vivo antes de decidirlo — Responsive MVR
+                                    de octubre: 1 línea pendiente, $0.00. Por eso van las dos. */}
+                                {Number(r.monto_pendiente ?? 0) !== 0 && (
+                                  <span className="text-[11px] font-medium text-warn-fg">
+                                    {money(Number(r.monto_pendiente))}
+                                  </span>
+                                )}
+                              </div>
                             ) : (
                               <span className="text-muted">0</span>
                             )}
