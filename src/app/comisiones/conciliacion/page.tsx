@@ -802,7 +802,7 @@ function ConciliacionContent() {
                           {r.tipo === "mismatch" && r.agente_sugerido_id ? (
                             <button
                               type="button"
-                              title={`Confirmar a ${r.agente_sugerido ?? "agente sugerido"}`}
+                              title={`Confirmar a ${r.agente_sugerido ?? "the suggested agent"}`}
                               onClick={() => confirmarFila(r.id)}
                               disabled={accionEnCurso}
                               className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-ok-fg/30 bg-ok-bg text-ok-fg hover:opacity-80 disabled:opacity-50"

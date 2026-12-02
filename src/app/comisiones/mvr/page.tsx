@@ -57,7 +57,7 @@ function oficinaDe(c: CargoMvr): string {
 }
 
 function clienteDe(c: CargoMvr): string {
-  return (c.asegurado_crudo ?? "").trim() || (c.conductor_crudo ?? "").trim() || "(sin nombre)";
+  return (c.asegurado_crudo ?? "").trim() || (c.conductor_crudo ?? "").trim() || "(no name)";
 }
 
 // Esta plata no es comisión que entra: es gasto que sale, y sale de una oficina concreta. El

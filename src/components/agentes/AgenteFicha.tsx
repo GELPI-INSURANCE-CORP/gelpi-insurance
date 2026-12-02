@@ -459,7 +459,7 @@ function ReasignarModal({ linea, onClose, onDone }: { linea: LineaComision; onCl
             Cancelar
           </Button>
           <Button variant="primary" onClick={submit} disabled={saving}>
-            {saving ? "Guardando…" : "Reasignar"}
+            {saving ? "Saving…" : "Reasignar"}
           </Button>
         </div>
       </div>

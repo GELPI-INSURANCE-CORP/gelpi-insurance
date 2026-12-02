@@ -77,7 +77,7 @@ export default function ReporteDrawer({
       await reprocesarReporte(reporte.id);
       onClose();
     } catch (e) {
-      alert(porQue(e, "No se pudo reprocesar el reporte."));
+      alert(porQue(e, "Could not reprocess the report."));
     } finally {
       setReprocesando(false);
     }
@@ -260,7 +260,7 @@ function PeriodoEditor({ reporte, onActualizado }: { reporte: Reporte; onActuali
         />
       </div>
       <Button size="sm" variant="primary" onClick={guardar} disabled={guardando}>
-        {guardando ? "Guardando…" : "Save"}
+        {guardando ? "Saving…" : "Save"}
       </Button>
       <Button size="sm" variant="secondary" onClick={() => setEditando(false)} disabled={guardando}>
         Cancelar

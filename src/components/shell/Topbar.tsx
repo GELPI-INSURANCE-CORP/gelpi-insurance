@@ -116,7 +116,7 @@ export function Topbar({ onMenu }: { onMenu?: () => void }) {
                 onClick={() => setMenuOpen(false)}
                 className="block px-3 py-2 text-left text-[13px] text-foreground hover:bg-background"
               >
-                Cambiar contraseña
+                Change password
               </Link>
               <button
                 type="button"

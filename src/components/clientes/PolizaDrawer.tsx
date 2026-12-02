@@ -137,7 +137,7 @@ export default function PolizaDrawer({
           )}
           {error && <p className="text-xs text-bad-fg">{error}</p>}
           <Button variant="primary" onClick={guardar} disabled={saving} className="justify-center">
-            {saving ? "Guardando…" : "Save changes"}
+            {saving ? "Saving…" : "Save changes"}
           </Button>
         </div>
 

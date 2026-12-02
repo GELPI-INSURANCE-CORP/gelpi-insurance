@@ -151,7 +151,7 @@ export default function NuevoAgenteModal({
           Cancelar
         </Button>
         <Button variant="primary" onClick={submit} disabled={saving}>
-          {saving ? "Guardando…" : editando ? "Save changes" : "Crear agente"}
+          {saving ? "Saving…" : editando ? "Save changes" : "Crear agente"}
         </Button>
       </div>
     </Modal>

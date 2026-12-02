@@ -250,7 +250,7 @@ function SeccionAdmin() {
 
           <div>
             <Button variant="primary" onClick={guardar} disabled={saving}>
-              {saving ? "Guardando…" : "Save"}
+              {saving ? "Saving…" : "Save"}
             </Button>
           </div>
         </div>
@@ -508,7 +508,7 @@ function SeccionIA() {
           {testing ? "Probando…" : "Test the connection"}
         </Button>
         <Button variant="primary" onClick={guardar} disabled={saving}>
-          {saving ? "Guardando…" : "Save"}
+          {saving ? "Saving…" : "Save"}
         </Button>
       </div>
 
@@ -712,7 +712,7 @@ function PlantillaModal({ aseguradora, onClose, onSaved }: { aseguradora: Asegur
           Cancelar
         </Button>
         <Button variant="primary" onClick={guardar} disabled={saving}>
-          {saving ? "Guardando…" : "Save template"}
+          {saving ? "Saving…" : "Save template"}
         </Button>
       </div>
     </Modal>

@@ -136,7 +136,7 @@ export default function OficinaModal({
           Cancelar
         </Button>
         <Button variant="primary" onClick={submit} disabled={saving}>
-          {saving ? "Guardando…" : editando ? "Save changes" : "Crear oficina"}
+          {saving ? "Saving…" : editando ? "Save changes" : "Crear oficina"}
         </Button>
       </div>
     </Modal>

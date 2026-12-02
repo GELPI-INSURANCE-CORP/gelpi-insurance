@@ -326,7 +326,7 @@ function ResolverConflicto({
             Cancelar
           </Button>
           <Button variant="primary" onClick={resolver} disabled={saving || !agenteId}>
-            {saving ? "Guardando…" : "Confirm owner"}
+            {saving ? "Saving…" : "Confirm owner"}
           </Button>
         </div>
       </Modal>

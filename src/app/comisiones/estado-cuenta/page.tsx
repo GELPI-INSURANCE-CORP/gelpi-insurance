@@ -534,7 +534,7 @@ function Contenido() {
                     Cancelar
                   </Button>
                   <Button size="sm" variant="primary" onClick={guardarAjuste} disabled={guardandoAjuste}>
-                    {guardandoAjuste ? "Guardando…" : "Add to the statement of account"}
+                    {guardandoAjuste ? "Saving…" : "Add to the statement of account"}
                   </Button>
                 </div>
               </div>

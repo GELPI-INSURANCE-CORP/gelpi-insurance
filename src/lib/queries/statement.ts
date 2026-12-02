@@ -241,7 +241,7 @@ export async function getStatementDetalle(reporteId: string): Promise<StatementD
     if (l.grupo !== "aprobado" || !l.agenteId) continue;
     const actual = porAgenteMap.get(l.agenteId) ?? {
       agenteId: l.agenteId,
-      nombre: l.agente ?? "(sin nombre)",
+      nombre: l.agente ?? "(no name)",
       lineas: 0,
       monto: 0,
     };
@@ -283,12 +283,12 @@ export async function reabrirStatement(reporteId: string): Promise<void> {
 // nota escrita a mano, donde el mismo concepto aparece como "MVR", "mvr", "M.V.R." y "vehiculos".
 export const CATEGORIAS_AJUSTE: { value: string; label: string; ayuda: string }[] = [
   { value: "mvr", label: "MVR", ayuda: "Charge for running a vehicle report on a quote" },
-  { value: "ajuste_aseguradora", label: "Ajuste de la aseguradora", ayuda: "Correcciones o devoluciones que hace el carrier" },
-  { value: "cargo_administrativo", label: "Cargo administrativo", ayuda: "Cuotas, fees o cargos de la cuenta de la agencia" },
-  { value: "otro", label: "Otro", ayuda: "Anything other than an agent's commission" },
+  { value: "ajuste_aseguradora", label: "Carrier adjustment", ayuda: "Corrections or refunds made by the carrier" },
+  { value: "cargo_administrativo", label: "Administrative charge", ayuda: "Dues, fees or charges on the agency's account" },
+  { value: "otro", label: "Other", ayuda: "Anything other than an agent's commission" },
   // Distinta de las de arriba: las otras son plata que se movió este mes y suma en el total como
   // gasto de la agencia. Esta NO es plata de este mes — el statement solo la menciona.
-  { value: "referencia", label: "Pago de un mes anterior (referencia)", ayuda: "Aparece en el statement pero no es plata de este mes: no suma ni resta" },
+  { value: "referencia", label: "Earlier month's payment (reference)", ayuda: "It shows up on the statement but it is not this month's money: it neither adds nor subtracts" },
 ];
 
 // Las categorías que sacan la línea del statement en vez de cobrarla a la agencia.

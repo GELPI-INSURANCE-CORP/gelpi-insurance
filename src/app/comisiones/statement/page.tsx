@@ -125,7 +125,7 @@ function StatementContent() {
         setData(d);
         setError(null);
       })
-      .catch((e) => setError(porQue(e, "No se pudo cargar el statement.")))
+      .catch((e) => setError(porQue(e, "Could not load the statement.")))
       .finally(() => setLoading(false));
   }, [reporteId]);
 
@@ -216,7 +216,7 @@ function StatementContent() {
   const oficinasDelStatement = useMemo(() => {
     if (!data) return [];
     const m = new Map<string, string>();
-    for (const l of data.lineas) if (l.oficinaId) m.set(l.oficinaId, l.oficina ?? "(sin nombre)");
+    for (const l of data.lineas) if (l.oficinaId) m.set(l.oficinaId, l.oficina ?? "(no name)");
     return Array.from(m, ([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
   }, [data]);
 
@@ -229,7 +229,7 @@ function StatementContent() {
     for (const l of data.lineas) {
       if (!l.agenteId) continue;
       if (oficinaFiltro && l.oficinaId !== oficinaFiltro) continue;
-      m.set(l.agenteId, l.agente ?? "(sin nombre)");
+      m.set(l.agenteId, l.agente ?? "(no name)");
     }
     return Array.from(m, ([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
   }, [data, oficinaFiltro]);
@@ -293,9 +293,9 @@ function StatementContent() {
 
   async function guardarLineaManual() {
     const monto = numeroONulo(nuevaLinea.monto);
-    if (!nuevaLinea.asegurado.trim()) return setErrorLinea("Falta el asegurado.");
+    if (!nuevaLinea.asegurado.trim()) return setErrorLinea("The insured is missing.");
     if (monto === null) return setErrorLinea("The commission is missing. If it is a charge, enter it as a negative.");
-    if (!reporteId) return setErrorLinea("Falta el statement.");
+    if (!reporteId) return setErrorLinea("The statement is missing.");
     setGuardandoLinea(true);
     setErrorLinea(null);
     try {
@@ -321,10 +321,10 @@ function StatementContent() {
   }
 
   async function quitarLineaManual(l: LineaStatement) {
-    if (!window.confirm(`Borrar la línea de ${l.cliente ?? "este cliente"} por ${money(l.monto)}? La escribiste a mano, así que no se puede recuperar del archivo.`))
+    if (!window.confirm(`Delete the line for ${l.cliente ?? "this insured"} for ${money(l.monto)}? You wrote it by hand, so it cannot be recovered from the file.`))
       return;
     try {
-      await borrarLineaManual(l.id, "Borrada desde el statement");
+      await borrarLineaManual(l.id, "Deleted from the statement");
       await cargar();
     } catch (e) {
       setError(porQue(e, "Could not delete the line."));
@@ -374,7 +374,7 @@ function StatementContent() {
       await resolverExcepcion({ excepcionId: l.excepcionId, accion: "confirmar" });
       cargar();
     } catch (e) {
-      setError(porQue(e, "No se pudo confirmar la sugerencia."));
+      setError(porQue(e, "Could not confirm the suggestion."));
     } finally {
       setAccionEnCursoId(null);
     }
@@ -394,7 +394,7 @@ function StatementContent() {
       });
       cargar();
     } catch (e) {
-      setError(porQue(e, "No se pudo asignar el agente."));
+      setError(porQue(e, "Could not assign the agent."));
     } finally {
       setAccionEnCursoId(null);
     }
@@ -510,7 +510,7 @@ function StatementContent() {
       setLineaACorregir(null);
       cargar();
     } catch (e) {
-      setError(porQue(e, "No se pudo cambiar el agente."));
+      setError(porQue(e, "Could not change the agent."));
     } finally {
       setCorrigiendo(false);
     }
@@ -523,7 +523,7 @@ function StatementContent() {
       await finalizarStatement(data.reporte.id);
       cargar();
     } catch (e) {
-      setError(porQue(e, "No se pudo finalizar el statement."));
+      setError(porQue(e, "Could not finalize the statement."));
     } finally {
       setCerrando(false);
     }
@@ -536,7 +536,7 @@ function StatementContent() {
       await reabrirStatement(data.reporte.id);
       cargar();
     } catch (e) {
-      setError(porQue(e, "No se pudo reabrir el statement."));
+      setError(porQue(e, "Could not reopen the statement."));
     } finally {
       setCerrando(false);
     }
@@ -553,7 +553,7 @@ function StatementContent() {
       await reprocesarReporte(data.reporte.id);
       router.push("/comisiones/subir/");
     } catch (e) {
-      setError(porQue(e, "No se pudo reprocesar el reporte."));
+      setError(porQue(e, "Could not reprocess the report."));
       setReprocesando(false);
     }
   }
@@ -633,7 +633,7 @@ function StatementContent() {
   if (!reporteId) {
     return (
       <div className="flex flex-col gap-4">
-        <EmptyState title="Falta el statement" subtitle="Go back to Commissions and click a file to see its detail." />
+        <EmptyState title="The statement is missing" subtitle="Go back to Commissions and click a file to see its detail." />
       </div>
     );
   }
@@ -683,7 +683,7 @@ function StatementContent() {
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
-          {/* El título "Detalle del statement" ya lo pone la barra superior (TITLES en
+          {/* El título "Statement detail" ya lo pone la barra superior (TITLES en
               Topbar.tsx) para toda esta sección — repetirlo acá era la misma frase dos veces
               antes de llegar a la primera línea de la tabla. Lo único que cambia de un statement
               a otro es el archivo, así que es lo único que queda en esta fila. */}
@@ -881,7 +881,7 @@ function StatementContent() {
                 variant="secondary"
                 disabled={seleccionadasConExcepcion.length === 0 || bulkBusy}
                 onClick={() => abrirAjuste(seleccionadasConExcepcion)}
-                title="Marcar las seleccionadas como cargo de la agencia (MVR, ajustes, fees)"
+                title="Mark the selected ones as an agency charge (MVR, adjustments, fees)"
               >
                 Nobody's / MVR
               </Button>
@@ -1085,8 +1085,8 @@ function StatementContent() {
       <Modal open={agregandoLinea} onClose={() => setAgregandoLinea(false)} title="Add a line by hand">
         <div className="flex flex-col gap-3 text-[13px]">
           <div className="rounded-lg bg-background px-3 py-2 text-muted">
-            Esta línea no está en el archivo de la compañía. Queda marcada como escrita a mano y
-            <span className="text-foreground"> no se borra al reprocesar el statement</span>.
+            This line is not in the carrier's file. It stays marked as written by hand and
+            <span className="text-foreground"> is not deleted when the statement is reprocessed</span>.
           </div>
 
           <label className="flex flex-col gap-1">
@@ -1144,7 +1144,7 @@ function StatementContent() {
                 step="0.01"
                 value={nuevaLinea.monto}
                 onChange={(e) => setNuevaLinea({ ...nuevaLinea, monto: e.target.value })}
-                placeholder="En negativo si es un cargo"
+                placeholder="Negative if it is a charge"
               />
             </label>
           </div>
@@ -1194,14 +1194,14 @@ function StatementContent() {
       <Modal
         open={lineaAjuste !== null && lineaAjuste.length > 0}
         onClose={() => setLineaAjuste(null)}
-        title="Marcar como ajuste de la agencia"
+        title="Mark as an agency adjustment"
       >
         {lineaAjuste && lineaAjuste.length > 0 && (
           <div className="flex flex-col gap-3 text-[13px]">
             <div className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-lg bg-background px-3 py-2">
               {lineaAjuste.map((l) => (
                 <div key={l.id}>
-                  <span className="font-medium text-foreground">{l.cliente ?? "(sin cliente)"}</span>{" "}
+                  <span className="font-medium text-foreground">{l.cliente ?? "(no insured)"}</span>{" "}
                   <span className="text-muted">
                     · {l.numeroPoliza ?? "no policy number"} · {money(l.monto)}
                   </span>
@@ -1250,7 +1250,7 @@ function StatementContent() {
                 Cancelar
               </Button>
               <Button variant="primary" onClick={guardarAjuste} disabled={marcandoAjuste}>
-                {marcandoAjuste ? "Guardando…" : lineaAjuste.length === 1 ? "Marcar como ajuste" : `Marcar ${lineaAjuste.length} líneas`}
+                {marcandoAjuste ? "Saving…" : lineaAjuste.length === 1 ? "Mark as an adjustment" : `Mark ${lineaAjuste.length} lines`}
               </Button>
             </div>
           </div>
@@ -1308,7 +1308,7 @@ function StatementContent() {
                 onClick={guardarCorreccion}
                 disabled={corrigiendo || !correccionAgenteId || !correccionMotivo.trim()}
               >
-                {corrigiendo ? "Guardando…" : "Save change"}
+                {corrigiendo ? "Saving…" : "Save change"}
               </Button>
             </div>
           </div>
@@ -1553,7 +1553,7 @@ function FilaLinea({
                 variant="primary"
                 disabled={enCurso}
                 onClick={() => onConfirmar(l)}
-                title={`Confirmar a ${l.agenteSugerido ?? "agente sugerido"} (${Math.round(l.scoreSugerencia ?? 0)}% de confianza)`}
+                title={`Confirm ${l.agenteSugerido ?? "the suggested agent"} (${Math.round(l.scoreSugerencia ?? 0)}% confidence)`}
               >
                 Confirmar
               </Button>
@@ -1573,7 +1573,7 @@ function FilaLinea({
           // en el resto a veces cree que acertó. Esa plata va al cheque de alguien.
           <Button size="sm" variant="ghost" onClick={() => onCorregir(l)} title="Change the writing agent on this line">
             <Pencil className="w-3 h-3" />
-            Cambiar
+            Change
           </Button>
         )}
       </td>

@@ -142,7 +142,7 @@ export default function CuentaPage() {
             className="mt-1 flex h-10 items-center justify-center gap-2 rounded-lg bg-brand text-sm font-medium text-white transition hover:bg-brand-dark disabled:opacity-60"
           >
             {guardando && <Loader2 size={16} className="animate-spin" />}
-            Cambiar contraseña
+            Change password
           </button>
         </form>
       </Card>

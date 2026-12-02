@@ -107,7 +107,7 @@ export default function NuevoBonoModal({
           Cancelar
         </Button>
         <Button variant="primary" onClick={submit} disabled={saving}>
-          {saving ? "Guardando…" : "Cargar bono"}
+          {saving ? "Saving…" : "Cargar bono"}
         </Button>
       </div>
     </Modal>
