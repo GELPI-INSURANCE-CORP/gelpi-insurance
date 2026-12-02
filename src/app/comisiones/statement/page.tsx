@@ -768,7 +768,7 @@ function StatementContent() {
         <Kpi
           label="Approved"
           value={money(totales.montoAprobado)}
-          sub={`${totales.countAprobado} línea${totales.countAprobado === 1 ? "" : "s"} · already have an agent`}
+          sub={`${totales.countAprobado} line${totales.countAprobado === 1 ? "" : "s"} · already have an agent`}
           tone="ok"
           destacado
           compact
@@ -776,7 +776,7 @@ function StatementContent() {
         <Kpi
           label="Pending"
           value={money(totales.montoPendiente)}
-          sub={`${totales.countPendiente} línea${totales.countPendiente === 1 ? "" : "s"} · need a decision`}
+          sub={`${totales.countPendiente} line${totales.countPendiente === 1 ? "" : "s"} · need a decision`}
           tone="warn"
           destacado
           compact
@@ -784,7 +784,7 @@ function StatementContent() {
         <Kpi
           label="Unassigned"
           value={money(totales.montoSinAsignar)}
-          sub={`${totales.countSinAsignar} línea${totales.countSinAsignar === 1 ? "" : "s"} · the system did not recognize them`}
+          sub={`${totales.countSinAsignar} line${totales.countSinAsignar === 1 ? "" : "s"} · the system did not recognize them`}
           tone="bad"
           destacado
           compact
