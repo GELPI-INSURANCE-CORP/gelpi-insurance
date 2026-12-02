@@ -14,6 +14,7 @@ import {
   type TipoReporte,
 } from "@/lib/queries/subir";
 import { crearAseguradora } from "@/lib/queries/configuracion";
+import { porQue } from "@/lib/errores";
 
 // Los tipos que se suben desde acá, en el orden en que hacen falta. El statement de comisiones es
 // el de todos los meses y va primero; el resto son casos sueltos. 'actualizacion_abb' no está a
@@ -35,20 +36,20 @@ const TIPOS: TipoReporte[] = [
 // Para qué sirve cada tipo, en una línea. Los nombres solos no se lo dicen a nadie que no haya
 // armado el sistema — "Reporte de ventas (interno)" es el caso claro: nadie sabe qué es sin esto.
 const AYUDA: Partial<Record<TipoReporte, string>> = {
-  comision_aseguradora: "El estado de cuenta que manda la compañía con lo que te pagó este mes.",
-  produccion: "Las pólizas nuevas que la compañía registró en el período.",
-  cancelaciones: "Pólizas canceladas o por cancelar, para anticipar los chargebacks.",
+  comision_aseguradora: "The statement the carrier sends with what it paid you this month.",
+  produccion: "The new policies the carrier recorded for the period.",
+  cancelaciones: "Policies canceled or about to cancel, so you can see the chargebacks coming.",
   renovaciones: "Las que vencen o ya renovaron.",
-  chargebacks: "Comisiones que la compañía te descuenta por cancelaciones.",
-  resumen_anual: "El consolidado del año (1099).",
+  chargebacks: "Commission the carrier takes back from you for cancellations.",
+  resumen_anual: "The year-end summary (1099).",
   bono_contingencia: "El bono anual o de contingencia, para repartirlo entre los agentes.",
   venta_interna:
-    "El Excel del sistema interno con lo que vendió cada agente. Sirve para cruzarlo contra el statement y ver si la compañía te pagó todo lo que se vendió. Si no llevás ese registro aparte, no lo necesitás.",
+    "The Excel from your own system with what each agent sold. Used to cross it against the statement and see whether the carrier paid you for everything that was sold. If you do not keep that record separately, you do not need this.",
   mvr:
-    "Lo que la compañía te cobra por correr reportes de manejo. Elegí de qué compañía es: Progressive, United, Kemper y Responsive mandan cada uno el suyo con otro formato. Se cruza contra las cotizaciones para saber qué agente lo ordenó y descontárselo a su oficina.",
+    "What the carrier charges you for running driving records. Pick which carrier it is: Progressive, United, Kemper and Responsive each send theirs in a different format. It gets crossed against the quotes to find which agent ordered it and charge it to their office.",
   cotizaciones:
-    "El QuoteReport del sistema, con todas las cotizaciones del período. Es lo que identifica de quién es cada MVR, así que conviene subirlo antes. No lleva compañía: trae las de todas.",
-  otro: "Cualquier otro archivo de la compañía; la IA intenta reconocerlo sola.",
+    "The QuoteReport from your system, with every quote for the period. It is what identifies who each MVR belongs to, so upload it first. It has no carrier: it carries all of them.",
+  otro: "Any other file from the carrier; the AI tries to recognize it on its own.",
 };
 
 // El QuoteReport es de la agencia y trae cotizaciones de todas las compañías, así que no se le
@@ -166,7 +167,7 @@ export default function SubirReporteModal({
         setBusqueda("");
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo crear la compañía.");
+      setError(porQue(err, "Could not create the carrier."));
     } finally {
       setCreando(false);
     }
@@ -184,11 +185,11 @@ export default function SubirReporteModal({
       return;
     }
     if (pideAseguradora && !aseguradoraId) {
-      setError("Elegí la compañía.");
+      setError("Pick the carrier.");
       return;
     }
     if (!periodoMes || !periodoAnio) {
-      setError("Falta el período.");
+      setError("The period is missing.");
       return;
     }
     const periodo = `${periodoAnio}-${periodoMes}`;
@@ -215,7 +216,7 @@ export default function SubirReporteModal({
         // Cortar acá dejaría el MVR sin subir por algo que no hace falta volver a hacer.
         if (!(err instanceof DuplicadoError)) {
           fallados.push(
-            `${archivoCotiz.name}: ${err instanceof Error ? err.message : "no se pudo subir"}`
+            `${archivoCotiz.name}: ${porQue(err, "no se pudo subir")}`
           );
         }
       }
@@ -234,13 +235,13 @@ export default function SubirReporteModal({
       } catch (err) {
         fallados.push(
           err instanceof DuplicadoError
-            ? `${file.name}: ya lo habías subido, es el mismo archivo.`
-            : `${file.name}: ${err instanceof Error ? err.message : "no se pudo subir"}`
+            ? `${file.name}: you already uploaded this, it is the same file.`
+            : `${file.name}: ${porQue(err, "no se pudo subir")}`
         );
       }
     }
     // Arturo subió UNA cosa, así que la lista tiene que mostrarle UNA cosa. El QuoteReport queda
-    // colgado del MVR y se dibuja adentro, en vez de aparecer al lado como "Sin compañía", que
+    // colgado del MVR y se dibuja adentro, en vez de aparecer al lado como "No carrier", que
     // no le dice nada a nadie.
     if (cotizId && primerId) await enlazarSubida(cotizId, primerId);
 
@@ -262,7 +263,7 @@ export default function SubirReporteModal({
   return (
     <Modal open={open} onClose={subiendo ? () => {} : onClose} title="Subir un reporte" width="580px">
       <div className="flex flex-col gap-5">
-        <Campo label="Tipo de reporte">
+        <Campo label="Report type">
           <select
             value={tipo}
             onChange={(e) => {
@@ -281,7 +282,7 @@ export default function SubirReporteModal({
         </Campo>
 
         {pideAseguradora && (
-          <Campo label="Compañía">
+          <Campo label="Carrier">
             {aseguradoraId ? (
               <div className="flex h-10 items-center justify-between rounded-lg border border-brand bg-brand-tint/40 px-3">
                 <span className="text-[13px] font-medium text-foreground">{nombreAseguradora}</span>
@@ -289,7 +290,7 @@ export default function SubirReporteModal({
                   type="button"
                   onClick={() => setAseguradoraId("")}
                   className="text-muted hover:text-foreground"
-                  aria-label="Cambiar compañía"
+                  aria-label="Change carrier"
                 >
                   <X size={14} />
                 </button>
@@ -301,7 +302,7 @@ export default function SubirReporteModal({
                   <input
                     value={busqueda}
                     onChange={(e) => setBusqueda(e.target.value)}
-                    placeholder="Buscar compañía…"
+                    placeholder="Search carrier…"
                     autoFocus
                     className="h-10 w-full rounded-lg border border-border bg-surface pl-9 pr-3 text-[13px] text-foreground outline-none placeholder:text-muted focus:border-brand"
                   />
@@ -321,7 +322,7 @@ export default function SubirReporteModal({
                     </button>
                   ))}
                   {filtradas.length === 0 && (
-                    <p className="px-3 py-2.5 text-xs text-muted">No hay ninguna compañía con ese nombre.</p>
+                    <p className="px-3 py-2.5 text-xs text-muted">There is no carrier with that name.</p>
                   )}
                 </div>
                 {puedeCrear && (
@@ -332,7 +333,7 @@ export default function SubirReporteModal({
                     className="mt-1.5 flex items-center gap-1.5 self-start text-xs text-brand hover:underline disabled:opacity-50"
                   >
                     {creando ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
-                    Agregar “{nombreNuevo}” como compañía nueva
+                    Add “{nombreNuevo}” as a new carrier
                   </button>
                 )}
               </>
@@ -340,7 +341,7 @@ export default function SubirReporteModal({
           </Campo>
         )}
 
-        <Campo label="Período">
+        <Campo label="Period">
           <div className="flex gap-2">
             <Select
               value={periodoMes}
@@ -376,8 +377,8 @@ export default function SubirReporteModal({
             )}
           >
             <UploadCloud size={22} className="text-muted" />
-            <span className="text-[13px] text-foreground">Arrastrá el archivo o hacé clic para elegirlo</span>
-            <span className="text-xs text-muted">PDF · Excel · CSV — la IA lee cualquiera</span>
+            <span className="text-[13px] text-foreground">Drag the file here or click to pick it</span>
+            <span className="text-xs text-muted">PDF · Excel · CSV — the AI reads any of them</span>
           </div>
           <input
             ref={inputFile}
@@ -404,7 +405,7 @@ export default function SubirReporteModal({
                     type="button"
                     onClick={() => setArchivos((prev) => prev.filter((_, j) => j !== i))}
                     className="flex-shrink-0 text-muted hover:text-foreground"
-                    aria-label={`Quitar ${f.name}`}
+                    aria-label={`Remove ${f.name}`}
                   >
                     <X size={13} />
                   </button>
@@ -419,7 +420,7 @@ export default function SubirReporteModal({
             ordenó el reporte. Eso únicamente lo sabe el QuoteReport. Va acá y no en otra subida
             aparte -- un clic, los dos archivos. */}
         {tipo === "mvr" && (
-          <Campo label="QuoteReport — sólo si cambió">
+          <Campo label="QuoteReport — only if it changed">
             <div
               onDragOver={(e: DragEvent<HTMLDivElement>) => {
                 e.preventDefault();
@@ -444,11 +445,11 @@ export default function SubirReporteModal({
               )}
             >
               <UploadCloud size={20} className="text-muted" />
-              <span className="text-[13px] text-foreground">Dejalo vacío si ya lo subiste este mes</span>
+              <span className="text-[13px] text-foreground">Leave it empty if you already uploaded it this month</span>
               <span className="text-xs text-muted">
-                El QuoteReport no es un statement: es el padrón contra el que se cruzan los MVR.
-                Se sube una vez por mes y sirve para todas las compañías, así que no hace falta
-                volver a cargarlo con cada MVR. Por eso tampoco sale en la lista de archivos.
+                The QuoteReport is not a statement: it is the roster the MVR charges get matched
+                against. You upload it once a month and it serves every carrier, so there is no need
+                to load it again with each MVR. That is also why it does not show in the file list.
               </span>
             </div>
             <input

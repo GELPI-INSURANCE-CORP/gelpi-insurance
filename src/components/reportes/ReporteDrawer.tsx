@@ -16,6 +16,7 @@ import {
   type LineaVenta,
   type Reporte,
 } from "@/lib/queries/subir";
+import { porQue } from "@/lib/errores";
 
 // El Active Business Book también se reprocesa: cuando el importador no reconoce un nombre de
 // agente o una aseguradora, uno los da de alta y necesita volver a correr el mismo archivo. Sin
@@ -76,7 +77,7 @@ export default function ReporteDrawer({
       await reprocesarReporte(reporte.id);
       onClose();
     } catch (e) {
-      alert(e instanceof Error ? e.message : "No se pudo reprocesar el reporte.");
+      alert(porQue(e, "No se pudo reprocesar el reporte."));
     } finally {
       setReprocesando(false);
     }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Modal, Field, TextInput, Select, Button } from "./ui";
 import { crearAgente, actualizarAgente, type AgenteRow } from "@/lib/queries/agentes";
+import { porQue } from "@/lib/errores";
 
 // Partir "Nombre Apellido" en dos campos para precargar el formulario al editar.
 // Heurística simple: todo menos la última palabra es el nombre de pila.
@@ -99,7 +100,7 @@ export default function NuevoAgenteModal({
       onCreated();
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo guardar el agente.");
+      setError(porQue(e, "No se pudo guardar el agente."));
     } finally {
       setSaving(false);
     }

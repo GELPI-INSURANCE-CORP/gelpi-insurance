@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Modal, Field, TextInput, Select, Button } from "@/components/agentes/ui";
 import { crearBonoManual } from "@/lib/queries/bonos";
+import { porQue } from "@/lib/errores";
 
 const TIPOS = [
   { value: "contingencia_aseguradora", label: "Contingencia de aseguradora" },
@@ -67,7 +68,7 @@ export default function NuevoBonoModal({
       onCreated();
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo crear el bono.");
+      setError(porQue(e, "No se pudo crear el bono."));
     } finally {
       setSaving(false);
     }

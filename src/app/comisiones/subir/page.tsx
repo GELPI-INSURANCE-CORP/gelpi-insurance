@@ -29,6 +29,7 @@ import {
 import ReporteDrawer from "@/components/reportes/ReporteDrawer";
 import BorrarSeleccionados from "@/components/reportes/BorrarSeleccionados";
 import { BOM_CSV } from "@/lib/csv";
+import { porQue } from "@/lib/errores";
 
 const ESTADOS_REPORTE: Record<string, string> = {
   subido: "Subido",
@@ -184,7 +185,7 @@ export default function SubirPage() {
         setReportes(rows);
         setPageError(null);
       } catch (err) {
-        setPageError(err instanceof Error ? err.message : "No se pudieron cargar los archivos subidos.");
+        setPageError(porQue(err, "No se pudieron cargar los archivos subidos."));
       } finally {
         setLoadingReportes(false);
       }
@@ -195,7 +196,7 @@ export default function SubirPage() {
   useEffect(() => {
     listAseguradoras()
       .then(setAseguradoras)
-      .catch((err) => setPageError(err instanceof Error ? err.message : "No se pudieron cargar las aseguradoras."));
+      .catch((err) => setPageError(porQue(err, "No se pudieron cargar las aseguradoras.")));
   }, []);
 
   useEffect(() => {
@@ -269,7 +270,7 @@ export default function SubirPage() {
       setBonoResumen(bono);
     } catch (err) {
       if (solicitudLineasRef.current !== reporte.id) return;
-      setPageError(err instanceof Error ? err.message : "No se pudo cargar la vista previa de extracción.");
+      setPageError(porQue(err, "No se pudo cargar la vista previa de extracción."));
     } finally {
       if (solicitudLineasRef.current === reporte.id) setLoadingLineas(false);
     }
@@ -326,7 +327,7 @@ export default function SubirPage() {
       await reintentarExtraccion(reporte.id);
       refreshReportes();
     } catch (err) {
-      setPageError(err instanceof Error ? err.message : "No se pudo reintentar la extracción.");
+      setPageError(porQue(err, "No se pudo reintentar la extracción."));
     }
   }
 

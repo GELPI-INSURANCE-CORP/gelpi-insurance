@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import { Modal, Button, TextArea } from "@/components/agentes/ui";
 import { borrarReporte } from "@/lib/queries/subir";
+import { porQue } from "@/lib/errores";
 
 // Borrar un statement que se subió mal.
 //
@@ -117,15 +118,3 @@ export default function BorrarStatement({
   );
 }
 
-// Los errores de Supabase no son Error: son objetos con message/hint. El de esta función suele
-// traer el motivo real (una FK que quedó apuntando, un permiso), y tragárselo deja al usuario
-// mirando un "no se pudo" que no dice nada.
-function porQue(e: unknown): string {
-  if (e instanceof Error) return e.message;
-  if (e && typeof e === "object") {
-    const o = e as Record<string, unknown>;
-    const partes = [o.message, o.hint, o.details].filter((x) => typeof x === "string" && x);
-    if (partes.length) return partes.join(" — ");
-  }
-  return "No se pudo borrar el statement.";
-}

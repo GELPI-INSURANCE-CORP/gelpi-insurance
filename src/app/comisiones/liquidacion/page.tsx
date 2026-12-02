@@ -19,6 +19,7 @@ import {
 import DetalleAgenteDrawer from "@/components/liquidacion/DetalleAgenteDrawer";
 import AlertasLibroPanel from "@/components/liquidacion/AlertasLibroPanel";
 import { BOM_CSV } from "@/lib/csv";
+import { porQue } from "@/lib/errores";
 
 const MESES = [
   "enero", "febrero", "marzo", "abril", "mayo", "junio",
@@ -86,7 +87,7 @@ function LiquidacionContent() {
         setPctPrimaEditado({});
         setError(null);
       })
-      .catch((e) => setError(e instanceof Error ? e.message : "Could not load the payout."))
+      .catch((e) => setError(porQue(e, "Could not load the payout.")))
       .finally(() => setLoading(false));
   }, [periodo]);
 
@@ -110,7 +111,7 @@ function LiquidacionContent() {
       await actualizarPctSplit(agenteId, pct);
       cargar();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save the percentage.");
+      setError(porQue(e, "Could not save the percentage."));
     } finally {
       setGuardando(null);
     }
@@ -138,7 +139,7 @@ function LiquidacionContent() {
       await actualizarPctSobrePrima(agenteId, pct);
       cargar();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save the percentage of premium.");
+      setError(porQue(e, "Could not save the percentage of premium."));
     } finally {
       setGuardando(null);
     }
@@ -161,7 +162,7 @@ function LiquidacionContent() {
       await cerrarLiquidacion(periodo);
       cargar();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not close the period.");
+      setError(porQue(e, "Could not close the period."));
     } finally {
       setCerrandoMes(false);
     }
@@ -177,7 +178,7 @@ function LiquidacionContent() {
       await reabrirLiquidacion(periodo);
       cargar();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not reopen the period.");
+      setError(porQue(e, "Could not reopen the period."));
     } finally {
       setCerrandoMes(false);
     }

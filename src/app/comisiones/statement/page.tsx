@@ -42,6 +42,7 @@ import {
 import { listAgentes, resolverExcepcion, type AgenteSimple } from "@/lib/queries/conciliacion";
 import { actualizarPeriodoReporte, reprocesarReporte, type Reporte } from "@/lib/queries/subir";
 import { BOM_CSV } from "@/lib/csv";
+import { porQue } from "@/lib/errores";
 
 // "Todas" no es un número de filas, así que el estado se guarda como string y se resuelve más
 // abajo (ver pageSizeEfectivo) contra la cantidad real de líneas filtradas.
@@ -124,7 +125,7 @@ function StatementContent() {
         setData(d);
         setError(null);
       })
-      .catch((e) => setError(e instanceof Error ? e.message : "No se pudo cargar el statement."))
+      .catch((e) => setError(porQue(e, "No se pudo cargar el statement.")))
       .finally(() => setLoading(false));
   }, [reporteId]);
 
@@ -313,7 +314,7 @@ function StatementContent() {
       setAgregandoLinea(false);
       await cargar();
     } catch (e) {
-      setErrorLinea(e instanceof Error ? e.message : "No se pudo agregar la línea.");
+      setErrorLinea(porQue(e, "No se pudo agregar la línea."));
     } finally {
       setGuardandoLinea(false);
     }
@@ -326,7 +327,7 @@ function StatementContent() {
       await borrarLineaManual(l.id, "Borrada desde el statement");
       await cargar();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo borrar la línea.");
+      setError(porQue(e, "No se pudo borrar la línea."));
     }
   }
 
@@ -373,7 +374,7 @@ function StatementContent() {
       await resolverExcepcion({ excepcionId: l.excepcionId, accion: "confirmar" });
       cargar();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo confirmar la sugerencia.");
+      setError(porQue(e, "No se pudo confirmar la sugerencia."));
     } finally {
       setAccionEnCursoId(null);
     }
@@ -393,7 +394,7 @@ function StatementContent() {
       });
       cargar();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo asignar el agente.");
+      setError(porQue(e, "No se pudo asignar el agente."));
     } finally {
       setAccionEnCursoId(null);
     }
@@ -509,7 +510,7 @@ function StatementContent() {
       setLineaACorregir(null);
       cargar();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo cambiar el agente.");
+      setError(porQue(e, "No se pudo cambiar el agente."));
     } finally {
       setCorrigiendo(false);
     }
@@ -522,7 +523,7 @@ function StatementContent() {
       await finalizarStatement(data.reporte.id);
       cargar();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo finalizar el statement.");
+      setError(porQue(e, "No se pudo finalizar el statement."));
     } finally {
       setCerrando(false);
     }
@@ -535,7 +536,7 @@ function StatementContent() {
       await reabrirStatement(data.reporte.id);
       cargar();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo reabrir el statement.");
+      setError(porQue(e, "No se pudo reabrir el statement."));
     } finally {
       setCerrando(false);
     }
@@ -552,7 +553,7 @@ function StatementContent() {
       await reprocesarReporte(data.reporte.id);
       router.push("/comisiones/subir/");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo reprocesar el reporte.");
+      setError(porQue(e, "No se pudo reprocesar el reporte."));
       setReprocesando(false);
     }
   }

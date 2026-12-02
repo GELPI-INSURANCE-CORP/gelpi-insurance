@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Modal, Field, TextInput, TextArea, Select, Button } from "@/components/agentes/ui";
 import { altaManualClientePoliza, buscarClientes } from "@/lib/queries/clientes";
 import { RAMOS } from "@/lib/format";
+import { porQue } from "@/lib/errores";
 
 // Los estados que acepta la base (polizas.estado tiene un check con estos cuatro).
 //
@@ -13,10 +14,10 @@ import { RAMOS } from "@/lib/format";
 // Anthony Gibson el 2 de diciembre: 19 líneas de chargeback sin agente porque la póliza estaba
 // cancelada y nunca se importó.
 const ESTADOS_POLIZA: Record<string, string> = {
-  activa: "Activa",
-  cancelada: "Cancelada",
-  vencida: "Vencida",
-  pendiente: "Pendiente",
+  activa: "Active",
+  cancelada: "Canceled",
+  vencida: "Expired",
+  pendiente: "Pending",
 };
 
 type ClienteEncontrado = {
@@ -95,14 +96,14 @@ export default function AltaManualModal({
 
   async function submit() {
     if (!clienteNombre.trim() || !numeroPoliza.trim() || !aseguradoraId || !agenteId || !oficinaId) {
-      setError("Cliente, póliza, aseguradora, agente y oficina son obligatorios.");
+      setError("Client, policy, carrier, agent and office are required.");
       return;
     }
     // Si las dos fechas están, la de vencimiento no puede ser anterior a la de vigencia. Se
     // comprueba acá y no en la base porque un mensaje que dice qué arreglar sirve más que un
     // error de constraint.
     if (fechaVigencia && fechaVencimiento && fechaVencimiento < fechaVigencia) {
-      setError("El vencimiento no puede ser anterior a la vigencia.");
+      setError("The expiration date cannot be before the effective date.");
       return;
     }
     setSaving(true);
@@ -128,44 +129,44 @@ export default function AltaManualModal({
       onCreated();
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo dar de alta.");
+      setError(porQue(e, "Could not save it."));
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Alta manual de cliente / póliza" width="680px">
+    <Modal open={open} onClose={onClose} title="Add client / policy" width="680px">
       <div className="flex flex-col gap-5">
         <section className="flex flex-col gap-3">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted">Cliente</h3>
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted">Client</h3>
 
-          <Field label="Nombre del cliente">
+          <Field label="Client name">
             <TextInput
               value={clienteNombre}
               onChange={(e) => { setClienteNombre(e.target.value); if (clienteId) soltarCliente(); }}
-              placeholder="Escribí el nombre…"
+              placeholder="Type the name…"
             />
           </Field>
 
           {clienteId ? (
             <div className="flex items-center justify-between rounded-lg border border-ok-fg/30 bg-ok-bg px-3 py-2 text-[12px] text-ok-fg">
               <span>
-                Se va a colgar de la ficha que <strong>ya existe</strong>, sin crear otra.
+                This will be added to the record that <strong>already exists</strong>, without creating another.
               </span>
               <button
                 type="button"
                 onClick={soltarCliente}
                 className="underline underline-offset-2 hover:no-underline"
               >
-                Crear uno nuevo igual
+                Create a new one anyway
               </button>
             </div>
           ) : candidatos.length > 0 ? (
             <div className="rounded-lg border border-warn-fg/30 bg-warn-bg px-3 py-2">
               <p className="mb-1.5 text-[12px] font-medium text-warn-fg">
-                Ya hay {candidatos.length === 1 ? "un cliente" : `${candidatos.length} clientes`} con
-                ese nombre. Si es el mismo, elegilo — así no se parte en dos fichas.
+                There {candidatos.length === 1 ? "is already 1 client" : `are already ${candidatos.length} clients`} with
+                that name. If it is the same person, pick them — that way the record does not get split in two.
               </p>
               <ul className="flex flex-col gap-0.5">
                 {candidatos.map((c) => (
@@ -187,62 +188,62 @@ export default function AltaManualModal({
           ) : null}
 
           <div className="grid grid-cols-2 gap-4">
-            <Field label="Teléfono">
+            <Field label="Phone">
               <TextInput value={telefono} onChange={(e) => setTelefono(e.target.value)} />
             </Field>
             <Field label="Email">
               <TextInput value={email} onChange={(e) => setEmail(e.target.value)} type="email" />
             </Field>
           </div>
-          <Field label="Dirección">
+          <Field label="Address">
             <TextInput value={direccion} onChange={(e) => setDireccion(e.target.value)} />
           </Field>
         </section>
 
         <section className="flex flex-col gap-3 border-t border-border pt-4">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted">Póliza</h3>
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted">Policy</h3>
           <div className="grid grid-cols-2 gap-4">
-            <Field label="Número de póliza">
+            <Field label="Policy #">
               <TextInput value={numeroPoliza} onChange={(e) => setNumeroPoliza(e.target.value)} />
             </Field>
-            <Field label="Aseguradora">
+            <Field label="Carrier">
               <Select
                 value={aseguradoraId}
                 onChange={setAseguradoraId}
-                options={[{ value: "", label: "Seleccionar…" }, ...aseguradoras.map((a) => ({ value: a.id, label: a.nombre }))]}
+                options={[{ value: "", label: "Select…" }, ...aseguradoras.map((a) => ({ value: a.id, label: a.nombre }))]}
               />
             </Field>
-            <Field label="Ramo">
+            <Field label="Line of business">
               <Select value={ramo} onChange={setRamo} options={Object.entries(RAMOS).map(([value, label]) => ({ value, label }))} />
             </Field>
-            <Field label="Estado">
+            <Field label="Status">
               <Select
                 value={estado}
                 onChange={setEstado}
                 options={Object.entries(ESTADOS_POLIZA).map(([value, label]) => ({ value, label }))}
               />
             </Field>
-            <Field label="Agente">
+            <Field label="Agent">
               <Select
                 value={agenteId}
                 onChange={setAgenteId}
-                options={[{ value: "", label: "Seleccionar…" }, ...agentes.map((a) => ({ value: a.id, label: a.nombre }))]}
+                options={[{ value: "", label: "Select…" }, ...agentes.map((a) => ({ value: a.id, label: a.nombre }))]}
               />
             </Field>
-            <Field label="Oficina">
+            <Field label="Office">
               <Select
                 value={oficinaId}
                 onChange={setOficinaId}
-                options={[{ value: "", label: "Seleccionar…" }, ...oficinas.map((o) => ({ value: o.id, label: o.nombre }))]}
+                options={[{ value: "", label: "Select…" }, ...oficinas.map((o) => ({ value: o.id, label: o.nombre }))]}
               />
             </Field>
-            <Field label="Vigencia">
+            <Field label="Effective date">
               <TextInput type="date" value={fechaVigencia} onChange={(e) => setFechaVigencia(e.target.value)} />
             </Field>
-            <Field label="Vencimiento">
+            <Field label="Expiration date">
               <TextInput type="date" value={fechaVencimiento} onChange={(e) => setFechaVencimiento(e.target.value)} />
             </Field>
-            <Field label="Prima">
+            <Field label="Premium">
               <TextInput type="number" value={prima} onChange={(e) => setPrima(e.target.value)} />
             </Field>
           </div>
@@ -250,17 +251,17 @@ export default function AltaManualModal({
 
         <section className="flex flex-col gap-2 border-t border-border pt-4">
           <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-            Por qué la estás entrando a mano
+            Why you are entering it by hand
           </h3>
           <TextArea
             rows={2}
             value={notas}
             onChange={(e) => setNotas(e.target.value)}
-            placeholder="Ej.: cancelada, QQ no la exporta al Book · el cliente la movió de oficina · endoso pendiente de confirmar"
+            placeholder="E.g.: canceled, QQ does not export it to the Book · the client moved offices · endorsement pending confirmation"
           />
           <p className="text-[11px] leading-relaxed text-muted">
-            Queda guardado con la póliza. Ningún proceso lo lee — es para quien la mire dentro de
-            seis meses y se pregunte de dónde salió.
+            Saved with the policy. No process reads it — it is for whoever looks at this in six months
+            and wonders where it came from.
           </p>
         </section>
       </div>
@@ -269,10 +270,10 @@ export default function AltaManualModal({
 
       <div className="mt-5 flex justify-end gap-2">
         <Button variant="secondary" onClick={onClose}>
-          Cancelar
+          Cancel
         </Button>
         <Button variant="primary" onClick={submit} disabled={saving}>
-          {saving ? "Guardando…" : "Dar de alta"}
+          {saving ? "Saving…" : "Add"}
         </Button>
       </div>
     </Modal>

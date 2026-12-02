@@ -16,6 +16,7 @@ import {
   type AgenteDirectorioItem,
   type AgenteRow,
 } from "@/lib/queries/agentes";
+import { porQue } from "@/lib/errores";
 
 function AgentesContent() {
   const router = useRouter();
@@ -39,7 +40,7 @@ function AgentesContent() {
     setDirError(null);
     listAgentesDirectorio()
       .then(setAgentes)
-      .catch((e: unknown) => setDirError(e instanceof Error ? e.message : "No se pudo cargar el directorio de agentes."))
+      .catch((e: unknown) => setDirError(porQue(e, "No se pudo cargar el directorio de agentes.")))
       .finally(() => setLoadingDirectorio(false));
   }, []);
 

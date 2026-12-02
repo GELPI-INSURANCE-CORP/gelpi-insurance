@@ -5,6 +5,7 @@ import { SidePanel, Badge, Loading } from "@/components/agentes/ui";
 import { money, fecha as fmtFecha } from "@/lib/format";
 import { getDetalleAlertaDelLibro, type FilaAlertaLibro } from "@/lib/queries/liquidacion";
 import { BOM_CSV } from "@/lib/csv";
+import { porQue } from "@/lib/errores";
 
 // Las pólizas detrás de la alerta roja del pago.
 //
@@ -47,7 +48,7 @@ export default function AlertasLibroPanel({ tipo, onClose }: { tipo: string; onC
     setFilas(null);
     getDetalleAlertaDelLibro(tipo)
       .then((f) => { if (vivo) setFilas(f); })
-      .catch((e) => { if (vivo) setError(e instanceof Error ? e.message : "Could not load the detail."); });
+      .catch((e) => { if (vivo) setError(porQue(e, "Could not load the detail.")); });
     return () => { vivo = false; };
   }, [tipo]);
 

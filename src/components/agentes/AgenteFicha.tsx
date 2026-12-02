@@ -34,6 +34,7 @@ import {
   listAgentesSimple,
   type FiltrosComisiones,
 } from "@/lib/queries/agentes";
+import { porQue } from "@/lib/errores";
 
 const TIPOS_TRANSACCION: Record<string, string> = {
   nueva: "Nueva",
@@ -211,7 +212,7 @@ function ExportarEstadoCuenta({ agenteId, agenteNombre }: { agenteId: string; ag
       a.click();
       URL.revokeObjectURL(url);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo exportar el estado de cuenta.");
+      setError(porQue(e, "No se pudo exportar el estado de cuenta."));
     } finally {
       setExportando(false);
     }
@@ -433,7 +434,7 @@ function ReasignarModal({ linea, onClose, onDone }: { linea: LineaComision; onCl
       await reasignarLinea(linea.id, agenteId, motivo.trim());
       onDone();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo reasignar.");
+      setError(porQue(e, "No se pudo reasignar."));
     } finally {
       setSaving(false);
     }

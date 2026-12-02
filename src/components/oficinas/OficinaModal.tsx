@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Modal, Field, TextInput, Select, Button } from "@/components/agentes/ui";
 import { crearOficina, actualizarOficina, type OficinaResumen } from "@/lib/queries/oficinas";
+import { porQue } from "@/lib/errores";
 
 export default function OficinaModal({
   open,
@@ -75,7 +76,7 @@ export default function OficinaModal({
       onSaved();
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo guardar.");
+      setError(porQue(e, "No se pudo guardar."));
     } finally {
       setSaving(false);
     }

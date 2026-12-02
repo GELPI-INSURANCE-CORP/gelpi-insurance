@@ -32,6 +32,7 @@ import {
 } from "@/lib/queries/mvr";
 import { listAgentes, type AgenteSimple } from "@/lib/queries/conciliacion";
 import { BOM_CSV } from "@/lib/csv";
+import { porQue } from "@/lib/errores";
 
 // Esta pantalla se trabaja igual que un statement, y a propósito: es el mismo trabajo. Arturo
 // filtra por oficina, revisa renglón por renglón, asigna lo que falta y exporta la lista para
@@ -241,7 +242,7 @@ function MvrContenido() {
       setElegidos(new Set());
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo cargar el reporte.");
+      setError(porQue(e, "No se pudo cargar el reporte."));
     } finally {
       setCargando(false);
     }
@@ -356,7 +357,7 @@ function MvrContenido() {
       setAgenteLote("");
       await cargar();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo asignar.");
+      setError(porQue(e, "No se pudo asignar."));
     } finally {
       setGuardando(false);
     }
@@ -372,7 +373,7 @@ function MvrContenido() {
       await cargosACuentaCasa([...elegidos], "Nadie lo pidió: se lo come la agencia");
       await cargar();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo completar.");
+      setError(porQue(e, "No se pudo completar."));
     } finally {
       setGuardando(false);
     }
@@ -389,7 +390,7 @@ function MvrContenido() {
       await releerArchivoMvr(reporteId);
       await cargar();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo volver a leer el archivo.");
+      setError(porQue(e, "No se pudo volver a leer el archivo."));
     } finally {
       setReleyendo(false);
     }

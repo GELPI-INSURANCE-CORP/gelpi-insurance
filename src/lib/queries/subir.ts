@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { chunk } from "@/lib/lotes";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
 // =========================================================
@@ -387,12 +388,22 @@ export async function reprocesarReporte(reporteId: string): Promise<void> {
 
   const idsComision = (lineasComision ?? []).map((l) => l.id);
   const idsVenta = (lineasVenta ?? []).map((l) => l.id);
-  if (idsComision.length > 0) {
-    const { error } = await supabase.from("excepciones").delete().in("linea_comision_id", idsComision);
+  // DE A TANDAS, no los 936 de golpe.
+  //
+  // Un uuid son 36 caracteres y PostgREST mete el filtro en la query string: 936 ids son unos
+  // 34 KB de URL en una sola petición, y el gateway la rechaza mucho antes de llegar a la base.
+  // Por eso el reproceso fallaba sólo en los statements grandes — el GEICO de noviembre, con 936
+  // líneas, es el más grande que ha entrado al sistema.
+  //
+  // La Edge Function ya troceaba de 200 en 200 desde hace tiempo. Esta copia, la que corre en el
+  // navegador, nunca aprendió la lección: dos caminos para el mismo trabajo, uno arreglado y el
+  // otro no.
+  for (const ids of chunk(idsComision)) {
+    const { error } = await supabase.from("excepciones").delete().in("linea_comision_id", ids);
     if (error) throw error;
   }
-  if (idsVenta.length > 0) {
-    const { error } = await supabase.from("excepciones").delete().in("linea_venta_id", idsVenta);
+  for (const ids of chunk(idsVenta)) {
+    const { error } = await supabase.from("excepciones").delete().in("linea_venta_id", ids);
     if (error) throw error;
   }
   // Lo escrito a mano sobrevive al reproceso: no esta en el archivo, asi que volver a leerlo no

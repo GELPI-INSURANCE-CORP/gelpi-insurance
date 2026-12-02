@@ -19,6 +19,7 @@ import {
   congelarSnapshotAbb,
   type FiltrosPolizas,
 } from "@/lib/queries/clientes";
+import { porQue } from "@/lib/errores";
 
 interface PolizaFila {
   id: string;
@@ -130,7 +131,7 @@ function ClientesContent() {
       a.click();
       URL.revokeObjectURL(url);
     } catch (e) {
-      setExportError(e instanceof Error ? e.message : "No se pudo exportar el libro completo.");
+      setExportError(porQue(e, "No se pudo exportar el libro completo."));
     } finally {
       setExportando(false);
     }
@@ -139,21 +140,21 @@ function ClientesContent() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-lg font-semibold text-foreground">Clientes · Active Business Book</h1>
+        <h1 className="text-lg font-semibold text-foreground">Book of Business</h1>
         <div className="flex items-center gap-2 flex-wrap">
           <SubirLibroButton onDone={cargar} />
           <ReprocesarLibroButton onDone={cargar} />
           <Button size="sm" onClick={() => setAltaOpen(true)}>
             <Plus className="w-3.5 h-3.5" />
-            Alta manual de cliente/póliza
+            Add client / policy
           </Button>
           <Button size="sm" onClick={() => setSnapshotOpen(true)}>
             <Snowflake className="w-3.5 h-3.5" />
-            Congelar snapshot del ABB
+            Save a snapshot of the Book
           </Button>
           <Button size="sm" onClick={exportarCsv} disabled={exportando}>
             <Download className="w-3.5 h-3.5" />
-            {exportando ? "Exportando…" : "Exportar libro completo (CSV)"}
+            {exportando ? "Exporting…" : "Export full Book (CSV)"}
           </Button>
         </div>
       </div>
@@ -170,11 +171,11 @@ function ClientesContent() {
           tone="warn"
           action={
             <Chip active={!!filtros.sinAgente} onClick={toggleSinAgente}>
-              Sin agente asignado
+              No agent assigned
             </Chip>
           }
         >
-          <strong>{sinAsignar}</strong> pólizas activas no tienen agente u oficina asignados.
+          <strong>{sinAsignar}</strong> active policies have no agent or office assigned.
         </Banner>
       )}
 
@@ -183,7 +184,7 @@ function ClientesContent() {
           {conflictos.map((c) => (
             <Banner key={c.id} tone="bad" action={<ResolverConflicto excepcionId={c.id} agentes={refs.agentes} onResuelto={() => { listConflictosVenta().then((r) => setConflictos(r as typeof conflictos)); cargar(); }} />}>
               <AlertTriangle className="w-3.5 h-3.5 inline mr-1.5" />
-              Conflicto de venta: {c.venta_cliente ?? "cliente sin nombre"} · póliza {c.venta_poliza ?? "—"} — {c.explicacion}
+              Sale conflict: {c.venta_cliente ?? "client with no name"} · policy {c.venta_poliza ?? "—"} — {c.explicacion}
             </Banner>
           ))}
         </div>
@@ -191,21 +192,21 @@ function ClientesContent() {
 
       <Card className="flex flex-col">
         <div className="flex items-center gap-2 p-3 border-b border-border flex-wrap">
-          <Input value={buscar} onChange={setBuscar} placeholder="Póliza, cliente o teléfono…" className="w-64" />
+          <Input value={buscar} onChange={setBuscar} placeholder="Policy, client or phone…" className="w-64" />
           <Select
             value={filtros.oficinaId ?? ""}
             onChange={(v) => { setFiltros((f) => ({ ...f, oficinaId: v || undefined })); setPage(1); }}
-            options={[{ value: "", label: "Oficina: Todas" }, ...refs.oficinas.map((o) => ({ value: o.id, label: o.nombre }))]}
+            options={[{ value: "", label: "Office: All" }, ...refs.oficinas.map((o) => ({ value: o.id, label: o.nombre }))]}
           />
           <Select
             value={filtros.agenteId ?? ""}
             onChange={(v) => { setFiltros((f) => ({ ...f, agenteId: v || undefined })); setPage(1); }}
-            options={[{ value: "", label: "Agente: Todos" }, ...refs.agentes.map((a) => ({ value: a.id, label: a.nombre }))]}
+            options={[{ value: "", label: "Agent: All" }, ...refs.agentes.map((a) => ({ value: a.id, label: a.nombre }))]}
           />
           <Select
             value={filtros.aseguradoraId ?? ""}
             onChange={(v) => { setFiltros((f) => ({ ...f, aseguradoraId: v || undefined })); setPage(1); }}
-            options={[{ value: "", label: "Aseguradora: Todas" }, ...refs.aseguradoras.map((a) => ({ value: a.id, label: a.nombre }))]}
+            options={[{ value: "", label: "Carrier: All" }, ...refs.aseguradoras.map((a) => ({ value: a.id, label: a.nombre }))]}
           />
           <Select
             value={filtros.estado ?? ""}
@@ -224,15 +225,15 @@ function ClientesContent() {
           <table className="w-full text-[13px]">
             <thead>
               <tr className="text-left text-muted bg-background/60">
-                <th className="px-4 py-2.5 font-medium whitespace-nowrap">Cliente</th>
-                <th className="px-4 py-2.5 font-medium whitespace-nowrap">N° póliza</th>
-                <th className="px-4 py-2.5 font-medium whitespace-nowrap">Aseguradora</th>
-                <th className="px-4 py-2.5 font-medium whitespace-nowrap">Agente</th>
-                <th className="px-4 py-2.5 font-medium whitespace-nowrap">Oficina</th>
-                <th className="px-4 py-2.5 font-medium whitespace-nowrap">Vigencia</th>
-                <th className="px-4 py-2.5 font-medium whitespace-nowrap">Estado</th>
-                <th className="px-4 py-2.5 font-medium whitespace-nowrap">Origen</th>
-                <th className="px-4 py-2.5 font-medium whitespace-nowrap">Actualizado</th>
+                <th className="px-4 py-2.5 font-medium whitespace-nowrap">Client</th>
+                <th className="px-4 py-2.5 font-medium whitespace-nowrap">Policy #</th>
+                <th className="px-4 py-2.5 font-medium whitespace-nowrap">Carrier</th>
+                <th className="px-4 py-2.5 font-medium whitespace-nowrap">Agent</th>
+                <th className="px-4 py-2.5 font-medium whitespace-nowrap">Office</th>
+                <th className="px-4 py-2.5 font-medium whitespace-nowrap">Effective</th>
+                <th className="px-4 py-2.5 font-medium whitespace-nowrap">Status</th>
+                <th className="px-4 py-2.5 font-medium whitespace-nowrap">Source</th>
+                <th className="px-4 py-2.5 font-medium whitespace-nowrap">Updated</th>
               </tr>
             </thead>
             <tbody>
@@ -241,8 +242,8 @@ function ClientesContent() {
                   <td className="px-4 py-2.5 font-medium">{r.cliente}</td>
                   <td className="px-4 py-2.5 text-muted whitespace-nowrap">{r.numero_poliza}</td>
                   <td className="px-4 py-2.5">{r.aseguradora}</td>
-                  <td className="px-4 py-2.5">{r.agente ?? <span className="text-bad-fg">Sin asignar</span>}</td>
-                  <td className="px-4 py-2.5">{r.oficina ?? <span className="text-bad-fg">Sin asignar</span>}</td>
+                  <td className="px-4 py-2.5">{r.agente ?? <span className="text-bad-fg">Unassigned</span>}</td>
+                  <td className="px-4 py-2.5">{r.oficina ?? <span className="text-bad-fg">Unassigned</span>}</td>
                   <td className="px-4 py-2.5 text-muted whitespace-nowrap">{fecha(r.fecha_vigencia)}</td>
                   <td className="px-4 py-2.5">
                     <EstadoBadge estado={r.estado} />
@@ -254,7 +255,7 @@ function ClientesContent() {
             </tbody>
           </table>
           {loading && <Loading />}
-          {!loading && rows.length === 0 && <EmptyState title="Sin pólizas" subtitle="No hay pólizas que coincidan con los filtros." />}
+          {!loading && rows.length === 0 && <EmptyState title="No policies" subtitle="No policies match these filters." />}
         </div>
         <Pagination page={page} pageSize={50} total={total} onChange={setPage} />
       </Card>
@@ -317,7 +318,7 @@ function ResolverConflicto({
         Resolver
       </Button>
       <Modal open={open} onClose={() => setOpen(false)} title="Resolver conflicto de venta">
-        <Field label="Agente dueño de la póliza">
+        <Field label="Agent who owns the policy">
           <Select value={agenteId} onChange={setAgenteId} options={[{ value: "", label: "Seleccionar…" }, ...agentes.map((a) => ({ value: a.id, label: a.nombre }))]} />
         </Field>
         <div className="flex justify-end gap-2 mt-4">
@@ -325,7 +326,7 @@ function ResolverConflicto({
             Cancelar
           </Button>
           <Button variant="primary" onClick={resolver} disabled={saving || !agenteId}>
-            {saving ? "Guardando…" : "Confirmar dueño"}
+            {saving ? "Guardando…" : "Confirm owner"}
           </Button>
         </div>
       </Modal>
@@ -349,23 +350,23 @@ function SnapshotModal({ open, onClose }: { open: boolean; onClose: () => void }
   }
 
   return (
-    <Modal open={open} onClose={() => { onClose(); setDone(false); setNota(""); }} title="Congelar snapshot del ABB">
+    <Modal open={open} onClose={() => { onClose(); setDone(false); setNota(""); }} title="Save a snapshot of the Book">
       {done ? (
         <p className="text-sm text-ok-fg">
-          Snapshot marcado. Todavía no hay una pantalla para consultar versiones anteriores del libro; esto solo deja
-          registrado cuándo se cerró este corte.
+          Snapshot saved. There is no screen yet to look at older versions of the Book — for now this only
+          records when this cut was closed.
         </p>
       ) : (
         <>
-          <Field label="Nota (opcional)">
-            <TextInput value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Ej: usada para conciliar sept-2026" />
+          <Field label="Note (optional)">
+            <TextInput value={nota} onChange={(e) => setNota(e.target.value)} placeholder="E.g.: used to reconcile Sep 2026" />
           </Field>
           <div className="flex justify-end gap-2 mt-4">
             <Button variant="secondary" onClick={onClose}>
-              Cancelar
+              Cancel
             </Button>
             <Button variant="primary" onClick={confirmar} disabled={saving}>
-              {saving ? "Congelando…" : "Congelar snapshot"}
+              {saving ? "Saving…" : "Save snapshot"}
             </Button>
           </div>
         </>

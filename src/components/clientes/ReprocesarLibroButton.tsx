@@ -5,6 +5,7 @@ import { RefreshCw, Loader2 } from "lucide-react";
 import { Button, Banner } from "@/components/agentes/ui";
 import { supabase } from "@/lib/supabase";
 import { listReportes, reprocesarReporte, type Reporte } from "@/lib/queries/subir";
+import { porQue } from "@/lib/errores";
 
 // Volver a leer el último libro subido, sin tener que subirlo de nuevo.
 //
@@ -80,7 +81,7 @@ export default function ReprocesarLibroButton({ onDone }: { onDone: () => void }
       await reprocesarReporte(libro.id);
     } catch (e) {
       setFase("error");
-      setMensaje(e instanceof Error ? e.message : "No se pudo reprocesar el libro.");
+      setMensaje(porQue(e, "No se pudo reprocesar el libro."));
     }
   }
 

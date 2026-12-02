@@ -39,6 +39,7 @@ import {
   type ConfigIA,
   type TestIAResult,
 } from "@/lib/queries/configuracion";
+import { porQue } from "@/lib/errores";
 
 const TABS = [
   { key: "idioma", label: "Language" },
@@ -423,7 +424,7 @@ function SeccionIA() {
       const r = await probarConexionIA(apiKey.trim() || null, model);
       setTestResult(r);
     } catch (e) {
-      setTestResult({ ok: false, error: e instanceof Error ? e.message : "Error desconocido." });
+      setTestResult({ ok: false, error: porQue(e, "Error desconocido.") });
     } finally {
       setTesting(false);
     }
@@ -574,7 +575,7 @@ function SeccionPlantillas() {
       setNuevaOpen(false);
       cargar();
     } catch (e) {
-      setErrorCrear(e instanceof Error ? e.message : "No se pudo crear la aseguradora.");
+      setErrorCrear(porQue(e, "No se pudo crear la aseguradora."));
     } finally {
       setCreando(false);
     }
@@ -696,7 +697,7 @@ function PlantillaModal({ aseguradora, onClose, onSaved }: { aseguradora: Asegur
       await actualizarPlantillaMapeo(aseguradora.id, parsed);
       onSaved();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo guardar.");
+      setError(porQue(e, "No se pudo guardar."));
     } finally {
       setSaving(false);
     }

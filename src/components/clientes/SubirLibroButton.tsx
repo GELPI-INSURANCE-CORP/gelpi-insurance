@@ -5,6 +5,7 @@ import { Upload, Loader2 } from "lucide-react";
 import { Button, Banner } from "@/components/agentes/ui";
 import { supabase } from "@/lib/supabase";
 import { uploadReporte, reintentarExtraccion, esReporteReintentable, DuplicadoError, type TipoReporte } from "@/lib/queries/subir";
+import { porQue } from "@/lib/errores";
 
 type Fase = "idle" | "subiendo" | "procesando" | "listo" | "error";
 
@@ -89,7 +90,7 @@ export default function SubirLibroButton({
         setReintentableId(e.reporte.id);
       } else {
         setFase("error");
-        setMensaje(e instanceof DuplicadoError ? "Ese archivo ya se subió antes (idéntico)." : e instanceof Error ? e.message : "No se pudo subir el archivo.");
+        setMensaje(e instanceof DuplicadoError ? "Ese archivo ya se subió antes (idéntico)." : porQue(e, "No se pudo subir el archivo."));
       }
     } finally {
       if (inputRef.current) inputRef.current.value = "";
@@ -106,7 +107,7 @@ export default function SubirLibroButton({
       setFase("procesando");
       setMensaje(labels.fasesPorEstado.subido ?? "Archivo recibido, esperando a la IA…");
     } catch (e) {
-      setMensaje(e instanceof Error ? e.message : "No se pudo reintentar la extracción.");
+      setMensaje(porQue(e, "No se pudo reintentar la extracción."));
     } finally {
       setReintentando(false);
     }

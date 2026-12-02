@@ -13,6 +13,7 @@ import {
   borrarAjusteOficina,
   type EstadoCuentaOficina,
 } from "@/lib/queries/resumen";
+import { porQue } from "@/lib/errores";
 
 // El estado de cuenta que la casa matriz le manda a cada oficina.
 //
@@ -101,7 +102,7 @@ function Contenido() {
       if (!d) setError("No se encontró esa oficina.");
       setDatos(d);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo armar el estado de cuenta.");
+      setError(porQue(e, "No se pudo armar el estado de cuenta."));
     } finally {
       setCargando(false);
     }
@@ -136,7 +137,7 @@ function Contenido() {
       setAbriendoAjuste(false);
       await cargar();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo guardar el ajuste.");
+      setError(porQue(e, "No se pudo guardar el ajuste."));
     } finally {
       setGuardandoAjuste(false);
     }
@@ -148,7 +149,7 @@ function Contenido() {
       await borrarAjusteOficina(id);
       await cargar();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo borrar el ajuste.");
+      setError(porQue(e, "No se pudo borrar el ajuste."));
     }
   }
 

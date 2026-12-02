@@ -12,6 +12,7 @@ import {
   marcarBonoPagado,
   type BonoRow,
 } from "@/lib/queries/bonos";
+import { porQue } from "@/lib/errores";
 
 const TIPO_LABEL: Record<string, string> = {
   contingencia_aseguradora: "Contingencia de aseguradora",
@@ -92,7 +93,7 @@ export default function BonoDetalleModal({
       const p = await simularRepartoProporcional(bono);
       setPropuesta(p);
     } catch (e) {
-      setErrorSimulacion(e instanceof Error ? e.message : "No se pudo simular el reparto.");
+      setErrorSimulacion(porQue(e, "No se pudo simular el reparto."));
     } finally {
       setBusy(false);
     }

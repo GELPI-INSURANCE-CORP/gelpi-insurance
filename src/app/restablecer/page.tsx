@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Check, Loader2, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { REGLAS_CLAVE, clavesInvalidas, setNewPassword } from "@/lib/auth";
+import { porQue } from "@/lib/errores";
 
 const campoClase =
   "h-10 rounded-lg border border-border bg-surface px-3 text-sm text-foreground outline-none focus:border-brand";
@@ -65,7 +66,7 @@ export default function RestablecerPage() {
       setHecho(true);
       setTimeout(() => router.replace("/comisiones/resumen"), 1500);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo cambiar la contraseña.");
+      setError(porQue(err, "No se pudo cambiar la contraseña."));
     } finally {
       setGuardando(false);
     }

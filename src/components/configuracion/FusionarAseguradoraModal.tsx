@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AlertTriangle, Merge } from "lucide-react";
 import { Modal, Field, Select, Button, Banner, Kpi } from "@/components/agentes/ui";
 import { fusionarAseguradoras, type AseguradoraRow, type ResultadoFusion } from "@/lib/queries/configuracion";
+import { porQue } from "@/lib/errores";
 
 /**
  * Fusiona `aseguradora` dentro de otra elegida por el usuario. Es irreversible (mueve pólizas,
@@ -39,7 +40,7 @@ export function FusionarAseguradoraModal({
       const r = await fusionarAseguradoras(aseguradora.id, destino.id);
       setResultado(r);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo fusionar la aseguradora.");
+      setError(porQue(e, "No se pudo fusionar la aseguradora."));
     } finally {
       setFusionando(false);
     }

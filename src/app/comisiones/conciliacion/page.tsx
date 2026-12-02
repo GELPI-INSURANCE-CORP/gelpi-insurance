@@ -53,6 +53,7 @@ import {
   type ResumenKpis,
   type TipoExcepcion,
 } from "@/lib/queries/conciliacion";
+import { porQue } from "@/lib/errores";
 
 const RAMO_KEYS = Object.keys(RAMOS).filter((k) => k !== "otro");
 
@@ -215,7 +216,7 @@ function ConciliacionContent() {
         setAseguradoras(s);
       })
       .catch((e: unknown) =>
-        setCatalogosError(e instanceof Error ? e.message : "No se pudieron cargar agentes/oficinas/aseguradoras.")
+        setCatalogosError(porQue(e, "No se pudieron cargar agentes/oficinas/aseguradoras."))
       );
   }, []);
 
@@ -227,10 +228,10 @@ function ConciliacionContent() {
     setKpisError(null);
     countsByTipo()
       .then(setCounts)
-      .catch((e: unknown) => setKpisError(e instanceof Error ? e.message : "No se pudieron calcular los contadores."));
+      .catch((e: unknown) => setKpisError(porQue(e, "No se pudieron calcular los contadores.")));
     resumenKpisExcepciones()
       .then(setKpis)
-      .catch((e: unknown) => setKpisError(e instanceof Error ? e.message : "No se pudieron calcular los KPI."));
+      .catch((e: unknown) => setKpisError(porQue(e, "No se pudieron calcular los KPI.")));
   }, []);
 
   useEffect(() => {
@@ -260,7 +261,7 @@ function ConciliacionContent() {
     setLoadError(null);
     listExcepciones(filtros)
       .then((data) => setRows(data))
-      .catch((e: unknown) => setLoadError(e instanceof Error ? e.message : "No se pudo cargar la cola de conciliación."))
+      .catch((e: unknown) => setLoadError(porQue(e, "No se pudo cargar la cola de conciliación.")))
       .finally(() => setLoading(false));
   }, [filtros]);
 
@@ -291,7 +292,7 @@ function ConciliacionContent() {
     setAccionError(null);
     getExcepcionDetalle(id)
       .then(setDetail)
-      .catch((e: unknown) => setDetailError(e instanceof Error ? e.message : "No se pudo cargar el detalle."))
+      .catch((e: unknown) => setDetailError(porQue(e, "No se pudo cargar el detalle.")))
       .finally(() => setDetailLoading(false));
   }, []);
 
@@ -359,7 +360,7 @@ function ConciliacionContent() {
       showToast(mensajeExito);
       despuesDeResolver(params.excepcionId);
     } catch (e) {
-      setAccionError(e instanceof Error ? e.message : "No se pudo completar la acción.");
+      setAccionError(porQue(e, "No se pudo completar la acción."));
     } finally {
       setAccionEnCurso(false);
     }

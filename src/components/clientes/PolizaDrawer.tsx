@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { SidePanel, Field, Select, TextInput, Button, Badge, Loading } from "@/components/agentes/ui";
 import { money, fecha, fechaHora, RAMOS } from "@/lib/format";
 import { getAuditoriaPoliza, actualizarPoliza, type EdicionPoliza } from "@/lib/queries/clientes";
+import { porQue } from "@/lib/errores";
 
 interface PolizaVista {
   id: string;
@@ -95,7 +96,7 @@ export default function PolizaDrawer({
       await actualizarPoliza(poliza.id, cambios, anteriores, motivo || undefined);
       onSaved();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo guardar.");
+      setError(porQue(e, "No se pudo guardar."));
     } finally {
       setSaving(false);
     }

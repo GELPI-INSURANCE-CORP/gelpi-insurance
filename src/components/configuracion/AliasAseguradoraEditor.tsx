@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import { Input, Button } from "@/components/agentes/ui";
 import { crearAliasAseguradora, borrarAliasAseguradora, type AliasAseguradora } from "@/lib/queries/configuracion";
+import { porQue } from "@/lib/errores";
 
 /**
  * Chips con los nombres alternativos de una aseguradora + campo para agregar uno nuevo.
@@ -34,7 +35,7 @@ export function AliasAseguradoraEditor({
       setNuevo("");
       onChange();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo agregar el alias.");
+      setError(porQue(e, "No se pudo agregar el alias."));
     } finally {
       setAgregando(false);
     }
@@ -47,7 +48,7 @@ export function AliasAseguradoraEditor({
       await borrarAliasAseguradora(id);
       onChange();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo borrar el alias.");
+      setError(porQue(e, "No se pudo borrar el alias."));
     } finally {
       setBorrandoId(null);
     }

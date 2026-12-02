@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { requestPasswordReset, signIn } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
+import { porQue } from "@/lib/errores";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -34,7 +35,7 @@ export default function LoginPage() {
       await signIn(email, password);
       router.replace("/comisiones/resumen");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo iniciar sesión");
+      setError(porQue(err, "No se pudo iniciar sesión"));
     } finally {
       setLoading(false);
     }
@@ -48,7 +49,7 @@ export default function LoginPage() {
       await requestPasswordReset(email);
       setEnviado(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo enviar el correo");
+      setError(porQue(err, "No se pudo enviar el correo"));
     } finally {
       setLoading(false);
     }
