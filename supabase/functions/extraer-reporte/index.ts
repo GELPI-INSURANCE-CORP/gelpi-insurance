@@ -677,7 +677,88 @@ async function textoDePaginasPdf(bytes: Uint8Array): Promise<string[]> {
     paginas.push(lineas.join("\n"));
   }
 
-  return paginas;
+  // El statement de United Auto sale de un mainframe de IBM y su PDF trae la capa de texto en
+  // EBCDIC, no en ASCII. Ver deEbcdic() abajo. Se decide UNA VEZ mirando el documento entero y
+  // no pagina por pagina: la ultima pagina de United trae cuatro renglones de totales y sola no
+  // alcanzaria para decidir, y un archivo mitad traducido es peor que uno sin traducir.
+  return pareceEbcdic(paginas.join("\n")) ? paginas.map(deEbcdic) : paginas;
+}
+
+// ---------------------------------------------------------------------------
+// EBCDIC: el statement de United Auto viene del mainframe
+// ---------------------------------------------------------------------------
+//
+// Arturo, 7 de diciembre: "el statement de United Auto me esta dando error, no lo esta leyendo
+// bien". No era el lector de PDF ni la IA: el archivo entero esta en EBCDIC, el juego de
+// caracteres de los mainframes de IBM. La fuente que United incrusta en el PDF usa los valores
+// EBCDIC como codigos de glifo, asi que pdf.js devuelve los bytes tal cual y lo que sale es:
+//
+//     @Ù¤@Ä£z@ñòaðôaòö ... äÕÉãÅÄ@ÉÕâäÙÁÕÃÅ@ÇÙÖä×
+//
+// que leido como EBCDIC es:
+//
+//      Run Date: 12/04/26 ...  UNITED INSURANCE GROUP
+//
+// O sea que el archivo SIEMPRE estuvo entero y perfecto; nadie lo estaba leyendo. A la IA le
+// llegaba esa sopa y devolvia lo que podia, que es como el mismo archivo daba un resultado
+// distinto en cada reproceso -- lo que Arturo venia peleando desde noviembre, dandole a
+// reprocesar hasta que "de momento funciono".
+//
+// Medido sobre el archivo de noviembre: 188 transacciones, $118,230.75 de prima y $15,286.46 de
+// comision, todo legible una vez traducido.
+//
+// Tabla IBM-037, solo el rango imprimible.
+const EBCDIC_A_ASCII: string[] = (() => {
+  const t = new Array(256).fill(" ");
+  const signos: Record<number, string> = {
+    0x40: " ", 0x4a: "[", 0x4b: ".", 0x4c: "<", 0x4d: "(", 0x4e: "+", 0x4f: "|",
+    0x50: "&", 0x5a: "]", 0x5b: "$", 0x5c: "*", 0x5d: ")", 0x5e: ";", 0x5f: "^",
+    0x60: "-", 0x61: "/", 0x6b: ",", 0x6c: "%", 0x6d: "_", 0x6e: ">", 0x6f: "?",
+    0x79: "`", 0x7a: ":", 0x7b: "#", 0x7c: "@", 0x7d: "'", 0x7e: "=", 0x7f: '"',
+  };
+  for (const [k, v] of Object.entries(signos)) t[Number(k)] = v;
+  const tramo = (desde: number, letras: string) => {
+    for (let i = 0; i < letras.length; i++) t[desde + i] = letras[i];
+  };
+  tramo(0x81, "abcdefghi"); tramo(0x91, "jklmnopqr"); tramo(0xa2, "stuvwxyz");
+  tramo(0xc1, "ABCDEFGHI"); tramo(0xd1, "JKLMNOPQR"); tramo(0xe2, "STUVWXYZ");
+  tramo(0xf0, "0123456789");
+  return t;
+})();
+
+// Las letras y digitos de EBCDIC viven en 0x81-0xA9, 0xC1-0xE9 y 0xF0-0xF9, que leidos como
+// Latin-1 son todos acentuadas raras. Un texto en castellano tiene acentos, pero sueltos; este
+// los tiene en vez de las letras.
+const RANGO_EBCDIC = /[\u0081-\u0089\u0091-\u0099¢-©Á-ÉÑ-Ùâ-éð-ù]/;
+
+function pareceEbcdic(texto: string): boolean {
+  let ebc = 0;
+  let ascii = 0;
+  let arrobas = 0;
+  for (const c of texto) {
+    if (RANGO_EBCDIC.test(c)) ebc++;
+    else if (/[A-Za-z]/.test(c)) ascii++;
+    // En EBCDIC el espacio es 0x40, que leido como Latin-1 es "@". Por eso un archivo asi viene
+    // sembrado de arrobas donde deberia haber espacios, y es la senal mas facil de reconocer.
+    if (c === "@") arrobas++;
+  }
+  // Las tres condiciones juntas: hace falta material para decidir, las letras raras tienen que
+  // GANARLE a las normales (no solo aparecer), y tiene que estar la marca de las arrobas. Un
+  // statement en castellano con acentos no pasa ninguna de las dos ultimas.
+  return ebc > 200 && ebc > ascii * 2 && arrobas > ebc / 20;
+}
+
+function deEbcdic(texto: string): string {
+  let out = "";
+  for (const c of texto) {
+    const n = c.charCodeAt(0);
+    // El salto de linea y el espacio NO se traducen: no vienen del documento, los puso
+    // textoDePaginasPdf para armar las columnas. Pasarlos por la tabla rompe la alineacion,
+    // que es justamente lo que hace legible la tabla para la IA.
+    if (c === "\n" || c === "\r" || c === " ") out += c;
+    else out += n < 256 ? EBCDIC_A_ASCII[n] : " ";
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -1158,6 +1239,7 @@ Reglas:
   tipo_transaccion: el archivo NO dice si es nueva o renovacion, asi que va "otro" y lo clasifica una persona -- igual que con Ascendant. Lo unico que si se sabe: una fila con "Previous Paid" mayor que cero es una cuota posterior de una poliza que ya se reporto antes, no negocio nuevo.
 - Filas que NO son una transacción de póliza y vienen sin número de póliza: los saldos arrastrados ("Bal Forward", "Balance Forward") y los pagos con que se cancelan ("EFT-Disburse", "Disbursement") no son plata producida este mes; los cargos de la compañía ("MVR FEE", "Fee-UWReports", inspecciones) SÍ lo son y tienen que restar. En los dos casos copiá el texto del código de transacción TAL CUAL viene en tipo_transaccion, sin traducirlo ni inventarle un nombre: el sistema lo usa para clasificarlas y para mostrar de qué era el cargo.
 - Algunas aseguradoras (ej. United Automobile) incluyen en el statement una fila de referencia con el total ya pagado en el período anterior, sin póliza real asociada (número de póliza en ceros como "00000000000", o vacío). Esa fila no es una transacción nueva de este período: clasificala como tipo_transaccion="ajuste" y poné en nombre_asegurado EXACTAMENTE "Pago período anterior (referencia)" — ese texto es la señal que usa el sistema para dejarla fuera del total, porque no es plata de este período. No inventes un número de póliza. OJO: esto NO aplica a cargos como "MVR FEE" o fees administrativos, que sí son plata que la aseguradora descuenta este mes y tienen que sumar.
+- EL STATEMENT DE UNITED AUTOMOBILE ESCRIBE LA COMISION CON EL SIGNO AL REVES, y el signo va ATRAS del numero ("158.21-"), que es como escribe los negativos un mainframe. United lo mira desde SU lado: lo que la agencia GANA es plata que ELLOS DEBEN, asi que la imprimen en negativo. Mirá los ejemplos de su propio archivo: "NEW BUSINESS ... 1,217.00  158.21-" (una poliza nueva de $1.217 que deja $158,21 de comision A FAVOR de la agencia) y "CANCEL (PRORATE) ... 876.00-  113.88" (una cancelacion que le SACA $113,88 a la agencia). La regla es simple y vale para TODAS sus filas: el signo de la comision es el contrario del de la prima. EN NUESTRA CONVENCION la comision ganada va POSITIVA y la devuelta va NEGATIVA, o sea al reves que el archivo: en el campo monto poné el signo DADO VUELTA respecto de lo que imprime United. Si no, el negocio nuevo entraria restando y las cancelaciones sumando, que es exactamente al reves de la realidad. La prima va TAL CUAL viene, sin dar vuelta nada. Para comprobarlo, el archivo trae sus propios totales al pie: "Transactions processed: 188  Written premium: $118,230.75  Commission: $15,286.46-" y "Current balance $15,286.46-" -- ese total es lo que United le debe a la agencia este mes, o sea POSITIVO para nosotros, y la suma de los montos tiene que dar eso. NO traigas como filas los renglones de totales ("New Business :", "Transactions processed:", "Prior balance", "Commission disbursements", "Current balance"): son el resumen, no transacciones, y sumarlos duplicaria el statement.
 - numero_poliza: incluí SIEMPRE el prefijo de letras del número de póliza. Si la referencia viene como "01 UAD -610794900", el número de póliza es "UAD-610794900" (el "01" inicial es un código de línea, no parte de la póliza); nunca devuelvas solo "-610794900".
 - fecha_vigencia vs fecha_statement: fecha_vigencia es cuándo la PÓLIZA empieza a cubrir ("Policy Effective Date", "Eff Date", "Vigencia"); fecha_statement es cuándo la aseguradora PROCESÓ ese movimiento ("Transaction Date", "Processed Date", "Paid Date"). Si el archivo trae las dos, mapeá cada una a la suya y no las mezcles: el sistema usa la de transacción para distinguir dos comisiones iguales de la misma póliza pagadas en días distintos, que son legítimas, de un duplicado real.
 - CRÍTICO al extraer filas de un PDF/imagen con una tabla larga: transcribí TODAS las filas de TODAS las páginas, una por una, sin resumir, sin muestrear ni saltear ninguna aunque haya decenas o cientos. No es aceptable devolver solo una parte de la tabla. Si el documento trae en algún resumen/pie de página cuántas transacciones tiene en total (ej. "Transactions processed: 219"), reportá ese número en total_filas_documento — se usa para verificar que no falte ninguna fila.
