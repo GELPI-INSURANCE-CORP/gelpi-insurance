@@ -762,6 +762,196 @@ function deEbcdic(texto: string): string {
 }
 
 // ---------------------------------------------------------------------------
+// United Automobile: el statement se lee sin IA
+// ---------------------------------------------------------------------------
+//
+// Arturo, 7 de diciembre: "arreglame el programa de lectura del statement de United Auto".
+//
+// Decodificar el EBCDIC (deEbcdic, arriba) hizo que el texto saliera legible, pero las filas
+// seguian perdiendose: un reproceso trajo 153 de 188 y el siguiente 157. Cada intento devolvia
+// un numero distinto, que es la firma de que el problema no estaba en el prompt.
+//
+// El motivo esta en el PDF, no en el modelo. La capa de texto mete DOS transacciones en un mismo
+// renglon cuando el mainframe las imprimio juntas:
+//
+//   ... 113.88   13.00 01 UAE -000286174  11/02/26  CANCEL (PRORATE)  YENI MARTINEZ  2,219.00- ...
+//                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ la segunda transaccion arranca aca
+//
+// y a veces sin ni un espacio de separacion ("13.0011/11/26"). Un renglon de texto no es una
+// fila, y pedirle a un modelo que corte por el medio donde no hay marca visible es pedirle que
+// adivine. Por eso fallaba distinto cada vez.
+//
+// Pero este statement no necesita que nadie adivine: sale de un mainframe de IBM con columnas de
+// ancho fijo y siempre el mismo orden -- termino, referencia, fecha, flag, descripcion,
+// asegurado, prima, comision, debido, porcentaje -- y termina SIEMPRE en el porcentaje, que es la
+// marca que permite cortar una fila de la siguiente sin ambiguedad. Eso se parsea con una
+// expresion regular y da el mismo resultado todas las veces.
+//
+// Medido contra los totales que el propio statement declara al pie, los seis numeros dan exacto:
+//
+//                      lineas        prima       comision
+//   New Business          151     90.828,84      11.724,21
+//   Renewal *R             36     27.401,91       3.562,25
+//   Total                 187    118.230,75      15.286,46
+//
+// (United dice "Transactions processed: 188" y la 188 es la fila "Commission Disbursement", el
+// cheque que mandaron, que no es una comision y por eso no entra.)
+//
+// RED DE SEGURIDAD: antes de devolver nada se comprueba que la suma de lo parseado cuadre al
+// centavo con los totales impresos. Si United cambia el formato manana, la cuenta no va a dar y
+// esta funcion devuelve null, con lo cual el statement vuelve a procesarse con la IA como antes.
+// Es mejor volver al camino viejo que guardar numeros que nadie verifico.
+//
+// La clasificacion NO se decide aca: se guarda la palabra de United tal cual
+// ("COMM AS COLLECTED", "CANCEL (PRORATE)", "REINSTATE") y la resuelve coerceTipoTransaccion()
+// como venia haciendolo, asi que ni la liquidacion ni las canastas cambian. Lo unico que cambia
+// es que ya no se pierden filas, y que ahora queda guardada la palabra original del archivo.
+
+const UNITED_NUM = String.raw`-?[\d,]*\.\d{2}-?`;
+
+// Una transaccion. El prefijo (termino + referencia) falta en los renglones de continuacion:
+// son otra transaccion de la MISMA poliza y heredan su numero y su flag de renovacion.
+const UNITED_FILA = new RegExp(
+  String.raw`(?:(\d{2})\s+([A-Z]{2,4})\s*-\s*(\d+)\s+)?` + // termino + referencia (opcional)
+    String.raw`(\d{2}/\d{2}/\d{2})\s+` + //                  fecha de la transaccion
+    String.raw`(\*R\s+)?` + //                               flag de renovacion
+    String.raw`([A-Z][A-Z()\- ]*?)\s{2,}` + //               descripcion ("NEW BUSINESS")
+    String.raw`(\S[^\n]*?)\s{2,}` + //                       nombre del asegurado
+    String.raw`(${UNITED_NUM})\s+` + //                      prima
+    String.raw`(${UNITED_NUM})\s+` + //                      comision (con el signo al reves)
+    String.raw`(${UNITED_NUM})\s+` + //                      monto debido
+    String.raw`(\d{1,3}\.\d{2})`, //                         porcentaje: el final de la fila
+  "g",
+);
+
+// "Transactions processed:   188  Written premium:   $118,230.75   Commission:    $15,286.46-"
+const UNITED_TOTALES =
+  /Transactions\s+processed:\s*([\d,]+)\s+Written\s+premium:\s*\$?(-?[\d,]*\.\d{2}-?)\s+Commission:\s*\$?(-?[\d,]*\.\d{2}-?)/i;
+
+// Los montos del mainframe llevan el signo ATRAS ("158.21-"), no adelante.
+function numeroMainframe(s: string | undefined): number {
+  if (!s) return 0;
+  const t = s.trim();
+  const negativo = t.endsWith("-");
+  const v = parseFloat(t.replace(/[,\-]/g, ""));
+  if (!Number.isFinite(v)) return 0;
+  return negativo ? -v : v;
+}
+
+const centavos = (x: number) => Math.round(x * 100);
+
+function extraerUnitedAuto(texto: string): ExtraccionResultado | null {
+  // Firma del reporte: el nombre de la compania y el numero de reporte del mainframe.
+  if (!/UNITED\s+INSURANCE\s+GROUP/i.test(texto)) return null;
+  if (!/UAIB430P|Insurance\s+Billing\s+System/i.test(texto)) return null;
+
+  const filas: Record<string, unknown>[] = [];
+  let referencia = "";
+  let prefijo = "";
+  let esRenovacion = false;
+
+  for (const m of texto.matchAll(UNITED_FILA)) {
+    const [, termino, pre, numero, fecha, flagR, descripcion, nombre, prima, comision, , pct] = m;
+
+    if (pre && numero) {
+      prefijo = pre;
+      referencia = `${pre}-${numero}`;
+      // El flag vive en el renglon de la poliza; los de continuacion lo heredan. Sin esto, las
+      // cuatro filas de DWAYNE O ROBERTS (una renovacion, una cancelacion, una reactivacion y
+      // otra cancelacion) contaban como negocio nuevo y el reparto daba 155/32 en lugar de
+      // 151/36, con $998 de prima del lado equivocado.
+      esRenovacion = !!flagR;
+    }
+
+    const primaNum = numeroMainframe(prima);
+    // United imprime la comision desde SU lado del libro: lo que la agencia gana es plata que
+    // ellos deben, y la escriben en negativo. Nosotros la guardamos al revés.
+    const comisionNum = -numeroMainframe(comision);
+
+    const extra: Record<string, unknown> = {};
+    if (prefijo) extra.Program = prefijo;
+    if (esRenovacion) extra["Renewal flag"] = "*R";
+    if (termino) extra.Term = termino;
+
+    filas.push({
+      fila: filas.length + 1,
+      numero_poliza: referencia || null,
+      nombre_asegurado: nombre.trim(),
+      tipo_transaccion: descripcion.trim(), // la palabra de United, sin traducir
+      prima: primaNum,
+      monto: comisionNum,
+      tasa: parseFloat(pct),
+      fecha_vigencia: fecha,
+      campos_extra: extra,
+    });
+  }
+
+  if (filas.length === 0) return null;
+
+  // Los totales impresos al pie. Sin ellos no hay con que comprobar, y sin comprobar no se
+  // devuelve nada: que lo lea la IA, como antes.
+  const t = texto.match(UNITED_TOTALES);
+  if (!t) {
+    console.error("United Automobile: el statement no trae la línea de totales, lo lee la IA.");
+    return null;
+  }
+
+  const primaDeclarada = numeroMainframe(t[2]);
+  const comisionDeclarada = -numeroMainframe(t[3]);
+  const transaccionesDeclaradas = parseInt(t[1].replace(/,/g, ""), 10);
+
+  const primaSuma = filas.reduce((a, f) => a + (f.prima as number), 0);
+  const comisionSuma = filas.reduce((a, f) => a + (f.monto as number), 0);
+
+  if (
+    centavos(primaSuma) !== centavos(primaDeclarada) ||
+    centavos(comisionSuma) !== centavos(comisionDeclarada)
+  ) {
+    console.error(
+      `United Automobile: lo parseado no cuadra con los totales del statement ` +
+        `(prima ${primaSuma.toFixed(2)} vs ${primaDeclarada.toFixed(2)}, ` +
+        `comisión ${comisionSuma.toFixed(2)} vs ${comisionDeclarada.toFixed(2)}). Lo lee la IA.`,
+    );
+    return null;
+  }
+
+  const periodo = texto.match(/Accounting\s+Period:\s*(\d{2}\/\d{2}\/\d{2})/i)?.[1] ?? null;
+  const renovaciones = filas.filter(
+    (f) => (f.campos_extra as Record<string, unknown>)["Renewal flag"],
+  ).length;
+
+  console.log(
+    `United Automobile leído sin IA: ${filas.length} filas, prima ${primaSuma.toFixed(2)}, ` +
+      `comisión ${comisionSuma.toFixed(2)} — cuadra al centavo con los totales del statement ` +
+      `(declara ${transaccionesDeclaradas} transacciones, de las cuales una es el cheque).`,
+  );
+
+  return {
+    tipo_detectado: "comision",
+    aseguradora_detectada: "United Automobile",
+    periodo,
+    mapeo_columnas: {
+      Reference: "numero_poliza",
+      "Insured name": "nombre_asegurado",
+      "Trans Description": "tipo_transaccion",
+      "Trans Amount": "prima",
+      "Commission Amount": "monto",
+      Percentage: "tasa",
+      Date: "fecha_vigencia",
+    },
+    columnas_sin_mapeo: [],
+    confianza_promedio: 1,
+    resumen:
+      `Leído sin IA con el parser de United Automobile: ${filas.length} transacciones ` +
+      `(${renovaciones} renovaciones marcadas *R), prima $${primaSuma.toFixed(2)}, ` +
+      `comisión $${comisionSuma.toFixed(2)}. Cuadra al centavo con los totales que el propio ` +
+      `statement declara al pie.`,
+    filas: filas as ExtraccionResultado["filas"],
+    total_filas_documento: filas.length,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Parsers CSV / XLSX
 // ---------------------------------------------------------------------------
 
@@ -1773,7 +1963,16 @@ Deno.serve(async (req: Request) => {
         return { ...paginas[0], filas: filasCombinadas, total_filas_documento: totalReportado } as ExtraccionResultado;
       };
 
-      let porPagina = await Promise.all(paginasBytes.map(extraerPagina));
+      // United Automobile no pasa por la IA cuando se puede leer solo. extraerUnitedAuto()
+      // devuelve null si el statement no es de United o si lo parseado no cuadra al centavo con
+      // los totales que el propio archivo declara al pie, y entonces sigue el camino de siempre.
+      // Cuando devuelve filas, trae su propio total_filas_documento igual a lo que extrajo, asi
+      // que la segunda pasada de abajo no se dispara: no hay nada que reintentar.
+      const unitedSinIA = textoPaginas ? extraerUnitedAuto(textoPaginas.join("\n")) : null;
+
+      let porPagina = unitedSinIA
+        ? [unitedSinIA]
+        : await Promise.all(paginasBytes.map(extraerPagina));
       extraccion = combinar(porPagina);
 
       // Segunda pasada cuando el documento dice tener más filas de las que se extrajeron. El
@@ -2267,6 +2466,47 @@ Deno.serve(async (req: Request) => {
         if (!prima || prima === 0 || monto === null) return tasa;
         return Math.abs(Math.abs(monto / prima) - tasa) < 0.005 ? tasa * 100 : tasa;
       };
+
+      // United Automobile escribe la comision con el signo al reves: lo mira desde SU lado, asi
+      // que lo que la agencia GANA es plata que ELLOS DEBEN y lo imprimen negativo. En su
+      // archivo de noviembre: "NEW BUSINESS 1,217.00  158.21-" y "CANCEL (PRORATE) 876.00-
+      // 113.88". Esto ya esta explicado en el prompt, pero el 7 de diciembre el modelo lo
+      // ignoro: el reproceso entro 153 lineas y el statement sumo -$8.084,07 cuando United
+      // declara +$15.286,46. Pedirselo no alcanza, hay que imponerlo.
+      //
+      // Y se ve el mismo dano en los meses ya cerrados: septiembre quedo en -$1.950,57 y
+      // octubre en -$1.232,41. Un statement de comisiones NUNCA puede ser negativo.
+      //
+      // La regla no da vuelta el signo (eso dependeria de que el modelo no lo hubiera dado
+      // vuelta ya, y a veces lo hace): IMPONE la relacion que define nuestra convencion -- la
+      // comision tiene el MISMO signo que la prima. Se gana comision sobre prima positiva, se
+      // devuelve sobre prima negativa. Asi queda igual venga el archivo como venga, y aplicarla
+      // dos veces da lo mismo que aplicarla una.
+      if (aseguradoraId) {
+        const { data: aseg } = await admin
+          .from("aseguradoras").select("nombre").eq("id", aseguradoraId).maybeSingle();
+        if (/united\s*auto/i.test((aseg?.nombre as string) ?? "")) {
+          let corregidas = 0;
+          for (const f of filasFinal) {
+            // La fila de referencia del periodo anterior no es una comision: no suma al total
+            // y su signo es el del pago que United ya hizo. No se toca.
+            if (esReferenciaPeriodoAnterior(f)) continue;
+            const prima = coerceNumber(f.prima);
+            const monto = coerceNumber(f.monto);
+            // Sin prima no hay de donde deducir el signo, y los cargos de la agencia (MVR, fees)
+            // vienen justamente asi: sin prima. Esos quedan como estan.
+            if (prima === null || monto === null || prima === 0 || monto === 0) continue;
+            const correcto = prima < 0 ? -Math.abs(monto) : Math.abs(monto);
+            if (correcto !== monto) {
+              f.monto = correcto;
+              corregidas++;
+            }
+          }
+          if (corregidas > 0) {
+            console.log(`United Automobile: ${corregidas} comisiones con el signo al reves, corregidas.`);
+          }
+        }
+      }
 
       const batch = filasFinal.map((f) => ({
         reporte_id: reporteId,
