@@ -221,7 +221,7 @@ export default function DetalleAgenteDrawer({
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <Caja titulo="Todo" detalle="the whole month" monto={suma(lineas)} n={lineas.length}
                   comision={sumaComision(lineas)} activa={foco === "todas"} onClick={() => setFoco("todas")} />
-            <Caja titulo="Premium nuevo" detalle="this is what the payout comes from" monto={suma(nuevo)} n={nuevo.length}
+            <Caja titulo="Premium nuevo" detalle={excel ? "what the statements credit her — not her pay" : "this is what the payout comes from"} monto={suma(nuevo)} n={nuevo.length}
                   comision={sumaComision(nuevo)} destacado activa={foco === "nuevo"} onClick={() => setFoco("nuevo")} />
             <Caja titulo="Renewal premium" detalle="not paid out" monto={suma(renovacion)} n={renovacion.length}
                   comision={sumaComision(renovacion)} activa={foco === "renovacion"} onClick={() => setFoco("renovacion")} />

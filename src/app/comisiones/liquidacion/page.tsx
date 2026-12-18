@@ -282,7 +282,8 @@ function LiquidacionContent() {
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="text-lg font-semibold text-foreground">Agent payout</h1>
-        <div className="flex items-center gap-2">
+        {/* flex-wrap: en el telefono los cinco controles en una fila empujaban la pagina 200px a la derecha. */}
+        <div className="flex flex-wrap items-center gap-2">
           <Select
             value={periodo}
             onChange={setPeriodo}
@@ -308,7 +309,7 @@ function LiquidacionContent() {
             title="Compare what was sold against what the carriers paid"
           >
             <GitCompare className="h-3.5 w-3.5" />
-            Cruce con ventas
+            Agent sales
           </Link>
           <Button size="sm" variant="primary" onClick={exportarCsv} disabled={filas.length === 0}>
             <Download className="w-3.5 h-3.5" />
@@ -527,6 +528,21 @@ function LiquidacionContent() {
                                 </span>
                               )}
                             </span>
+                            {/* En el telefono la tabla se corre de lado y el pago queda fuera de la
+                                pantalla. Lo que se vino a ver es cuanto pagarle: va debajo del nombre. */}
+                            {!f.esDuenoOficina && (
+                              <div className="sm:hidden mt-0.5 text-[12px] font-normal tabular-nums">
+                                {f.pctPrima == null && f.primaNuevo !== 0 ? (
+                                  <span className="text-warn-fg">missing %</span>
+                                ) : pctDudoso(f) ? (
+                                  <span className="text-bad-fg">check %</span>
+                                ) : (
+                                  <span className="text-muted">
+                                    Pay <strong className="text-foreground">{money(f.aPagarPrima)}</strong>
+                                  </span>
+                                )}
+                              </div>
+                            )}
                           </td>
 
                           {/* El premium es la puerta al detalle: de acá sale el pago, así que tiene

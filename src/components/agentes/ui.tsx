@@ -69,12 +69,14 @@ export function Kpi({
     <div
       className={clsx(
         "rounded-xl border flex flex-col gap-1 min-w-0",
-        compact ? "p-4" : "p-5",
+        compact ? "p-3 sm:p-4" : "p-4 sm:p-5",
         destacado ? destacadoClass[tone] : "bg-surface border-border"
       )}
     >
       <div className="text-[13px] text-muted truncate">{label}</div>
-      <div className="text-[26px] font-semibold text-foreground tracking-tight truncate">{value}</div>
+      {/* 20px en el telefono: en dos columnas de 390px, $13,722.09 a 26px salia "$13,722...." y el
+          numero es justo lo que se vino a ver. */}
+      <div className="text-[20px] sm:text-[26px] font-semibold text-foreground tracking-tight truncate" title={value}>{value}</div>
       {sub && <div className={clsx("text-xs font-medium mt-1", toneClass[tone])}>{sub}</div>}
     </div>
   );
