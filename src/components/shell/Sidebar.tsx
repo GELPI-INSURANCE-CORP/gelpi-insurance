@@ -8,6 +8,7 @@ import {
   ReceiptText,
   BookOpen,
   Building2,
+  ClipboardCheck,
   Settings,
 } from "lucide-react";
 import clsx from "clsx";
@@ -31,6 +32,10 @@ const SUBTABS = [
   // statement: no se cobra, se descuenta, y hay que poder mirarlos de todas las companias
   // juntas para mandarle a cada oficina cuanto gasto en el mes.
   { href: "/comisiones/mvr", clave: "nav.mvr" as ClaveTexto, icon: ReceiptText, tambien: [] as string[] },
+  // Las ventas de las agentes que cobran un % de lo que venden (Anabel, Nadira): se sube su Excel
+  // de QQ y se ve, póliza por póliza, qué pagó de verdad la compañía y cuánto le toca. Tiene
+  // entrada propia porque se trabaja todos los meses y Arturo la usa desde el teléfono.
+  { href: "/comisiones/cruce", clave: "nav.agentSales" as ClaveTexto, icon: ClipboardCheck, tambien: ["/comisiones/estado-agente"] },
   { href: "/comisiones/clientes", clave: "nav.book" as ClaveTexto, icon: BookOpen, tambien: [] as string[] },
   { href: "/comisiones/oficinas", clave: "nav.offices" as ClaveTexto, icon: Building2, tambien: [] as string[] },
 ];

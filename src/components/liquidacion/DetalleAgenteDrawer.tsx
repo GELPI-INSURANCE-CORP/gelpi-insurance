@@ -4,7 +4,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, RotateCcw } from "lucide-react";
 import { SidePanel, Badge, Chip, Loading, Button } from "@/components/agentes/ui";
 import { money, fecha as fmtFecha } from "@/lib/format";
+import Link from "next/link";
 import { getDetalleAgente, type LineaDeAgente, type OrigenVeredicto } from "@/lib/queries/liquidacion";
+import type { ResumenCruce } from "@/lib/queries/cruce";
 import { clasificarNegocio, desclasificarNegocio } from "@/lib/queries/conciliacion";
 import { BOM_CSV } from "@/lib/csv";
 
@@ -61,6 +63,7 @@ export default function DetalleAgenteDrawer({
   periodo,
   etiquetaPeriodo,
   focoInicial = "todas",
+  excel = null,
   onClose,
   onCambio,
 }: {
@@ -70,6 +73,8 @@ export default function DetalleAgenteDrawer({
   etiquetaPeriodo: string;
   // Desde la columna "Unclassified" se entra directo a lo que hay que resolver.
   focoInicial?: Foco;
+  // Si la agente manda su Excel de ventas, el pago sale de ahí y no de estas cajas.
+  excel?: ResumenCruce | null;
   onClose: () => void;
   // Clasificar cambia cuánto se le paga, así que la pantalla de atrás tiene que recargar.
   onCambio?: () => void;
@@ -191,8 +196,29 @@ export default function DetalleAgenteDrawer({
             <Button size="sm" onClick={exportar} disabled={lineas.length === 0}>Export to CSV</Button>
           </div>
 
+          {/* Para Anabel y Nadira estas cajas NO son el pago: son lo que los statements le acreditan
+              según el Book. El pago sale de su Excel. Sin este aviso, la pantalla decía $78.874 de
+              premium nuevo y $788 de payout mientras el cruce decía $519. */}
+          {excel && (
+            <div className="rounded-xl border border-brand/30 bg-brand-tint px-4 py-3 text-[13px] leading-relaxed">
+              <div className="font-medium text-brand-dark">
+                {nombre} is paid from her own Excel: {money(excel.aPagar)} this month
+              </div>
+              <div className="text-[12px] text-foreground/80">
+                {excel.vendidas} policies sold for {money(excel.primaVendida)} · {money(excel.llegoEnElMes)} arrived
+                {excel.chargebacksEnElMes !== 0 && <> · {money(excel.chargebacksEnElMes)} chargebacks</>} · net{" "}
+                {money(excel.netoDelMes)} × {excel.pct}% = <strong>{money(excel.aPagar)}</strong>
+                {excel.remanente > 0 && <> · {money(excel.remanente)} still to arrive</>}.{" "}
+                The boxes below are what the statements credit her on the Book; classifying here does not change her pay.{" "}
+                <Link href={`/comisiones/cruce/?agente=${agenteId}&mes=${periodo}`} className="font-medium underline">
+                  Open her sales check →
+                </Link>
+              </div>
+            </div>
+          )}
+
           {/* Las cajas son botones. La que está activa filtra la tabla. */}
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <Caja titulo="Todo" detalle="the whole month" monto={suma(lineas)} n={lineas.length}
                   comision={sumaComision(lineas)} activa={foco === "todas"} onClick={() => setFoco("todas")} />
             <Caja titulo="Premium nuevo" detalle="this is what the payout comes from" monto={suma(nuevo)} n={nuevo.length}
@@ -247,7 +273,7 @@ export default function DetalleAgenteDrawer({
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[1040px] text-[13px]">
+              <table className="w-full min-w-[980px] text-[13px]">
                 <thead>
                   <tr className="text-left text-muted bg-background/60">
                     <th className="px-3 py-2 w-8">
@@ -260,6 +286,7 @@ export default function DetalleAgenteDrawer({
                         }
                       />
                     </th>
+                    <th className="px-3 py-2 font-medium w-40">Decide</th>
                     <th className="px-3 py-2 font-medium">Date</th>
                     <th className="px-3 py-2 font-medium">Carrier</th>
                     <th className="px-3 py-2 font-medium">Policy #</th>
@@ -268,7 +295,6 @@ export default function DetalleAgenteDrawer({
                     <th className="px-3 py-2 font-medium">How we know</th>
                     <th className="px-3 py-2 font-medium text-right">Premium</th>
                     <th className="px-3 py-2 font-medium text-right">Commission</th>
-                    <th className="px-3 py-2 font-medium text-right w-36">Decide</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -291,6 +317,35 @@ export default function DetalleAgenteDrawer({
                               })
                             }
                           />
+                        </td>
+                        {/* Decidir va segundo, al lado de la casilla. Al final de la fila quedaba
+                            fuera del panel, detrás de la barra de scroll, y Arturo veía las
+                            líneas sin clasificar sin ninguna forma de clasificarlas. */}
+                        <td className="px-3 py-2">
+                          {!puede ? (
+                            <span className="text-[11px] text-muted" title="With no policy number there is nowhere to store the decision">
+                              no policy #
+                            </span>
+                          ) : l.origen === "a_mano" ? (
+                            <Button size="sm" variant="ghost" disabled={guardando} onClick={() => deshacer([l.id])}
+                                    title="Undo your decision on this policy">
+                              <RotateCcw className="h-3.5 w-3.5" />
+                              Undo
+                            </Button>
+                          ) : (
+                            <div className="flex gap-1">
+                              <Button size="sm" variant={l.negocioNuevo === true ? "secondary" : "primary"}
+                                      disabled={guardando} title="Mark this policy as new business"
+                                      onClick={() => clasificar([l.id], true)}>
+                                New
+                              </Button>
+                              <Button size="sm" variant="secondary" disabled={guardando}
+                                      title="Mark this policy as a renewal"
+                                      onClick={() => clasificar([l.id], false)}>
+                                Renewal
+                              </Button>
+                            </div>
+                          )}
                         </td>
                         <td className="px-3 py-2 tabular-nums whitespace-nowrap">{l.fecha ? fmtFecha(l.fecha) : "—"}</td>
                         <td className="px-3 py-2 text-muted whitespace-nowrap">{l.compania}</td>
@@ -320,31 +375,6 @@ export default function DetalleAgenteDrawer({
                           {l.prima == null ? "—" : money(l.prima)}
                         </td>
                         <td className="px-3 py-2 text-right tabular-nums font-medium">{money(l.comision)}</td>
-                        <td className="px-3 py-2 text-right">
-                          {!puede ? (
-                            <span className="text-[11px] text-muted" title="With no policy number there is nowhere to store the decision">
-                              sin póliza
-                            </span>
-                          ) : l.origen === "a_mano" ? (
-                            <Button size="sm" variant="ghost" disabled={guardando} onClick={() => deshacer([l.id])}>
-                              <RotateCcw className="h-3.5 w-3.5" />
-                              Deshacer
-                            </Button>
-                          ) : (
-                            <div className="flex justify-end gap-1">
-                              <Button size="sm" variant={l.negocioNuevo === true ? "secondary" : "primary"}
-                                      disabled={guardando} title="Mark this policy as new business"
-                                      onClick={() => clasificar([l.id], true)}>
-                                Nuevo
-                              </Button>
-                              <Button size="sm" variant="secondary" disabled={guardando}
-                                      title="Mark this policy as a renewal"
-                                      onClick={() => clasificar([l.id], false)}>
-                                Renov.
-                              </Button>
-                            </div>
-                          )}
-                        </td>
                       </tr>
                     );
                   })}

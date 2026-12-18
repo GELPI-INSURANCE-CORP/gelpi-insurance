@@ -225,8 +225,13 @@ function LiquidacionContent() {
   const totalPrimaNuevo = filas.reduce((s, f) => s + f.primaNuevo, 0);
   const totalAPagarPrima = filas.reduce((s, f) => s + (f.esDuenoOficina ? 0 : f.aPagarPrima), 0);
   // Cuántos venden pero todavía no tienen definido el % sobre premium. Mientras ese número no
-  // sea cero, el total a pagar de abajo está incompleto y hay que decirlo.
-  const faltaPct = filas.filter((f) => f.pctPrima == null && f.primaNuevo !== 0).length;
+  // sea cero, el total a pagar de abajo está incompleto y hay que decirlo — con NOMBRE: "3 agents
+  // have no %" obligaba a abrir las seis oficinas para encontrar a quién le faltaba.
+  const sinPct = filas.filter((f) => !f.esDuenoOficina && f.pctPrima == null && f.primaNuevo !== 0);
+  const faltaPct = sinPct.length;
+  // Las alertas que pueden cambiar un pago van en rojo; las de orden del Book, en una línea gris.
+  const alertasPago = alertas.filter((a) => a.nivel === "pago");
+  const alertasLibro = alertas.filter((a) => a.nivel === "libro");
 
   function exportarCsv() {
     const header = [
@@ -307,7 +312,9 @@ function LiquidacionContent() {
         </Banner>
       ) : (
         <Banner tone="info">
-          Payout comes from <strong>New business premium</strong>: what the agent sold the client. The
+          Payout comes from <strong>New business premium</strong>: what the agent sold the client. Agents who
+          send their Excel of sales (marked <em>her Excel</em>) are paid from it instead: what they sold and the
+          carriers actually paid, minus chargebacks — click the amount to see each policy. The
           percentage is set per agent inside each office and saves itself. On the right, in grey, is the old
           calculation on the commission the agency earns, so you can compare. Only reconciled lines count.
           Once you pay, close the month to freeze these numbers.
@@ -319,8 +326,23 @@ function LiquidacionContent() {
       {!data?.cerrada && faltaPct > 0 && (
         <Banner tone="warn">
           <AlertTriangle className="w-3.5 h-3.5 inline mr-1.5" />
-          {faltaPct} agent{faltaPct === 1 ? " has" : "s have"} sales but no % of premium set. Until you set it,
-          their payout shows blank and does not count toward the total.
+          No % of premium set for{" "}
+          {sinPct.map((f, i) => (
+            <Fragment key={f.agenteId}>
+              {i > 0 && (i === sinPct.length - 1 ? " and " : ", ")}
+              <button
+                type="button"
+                className="font-medium underline decoration-dotted underline-offset-2 hover:no-underline"
+                title={`Open ${f.oficinaNombre} to set ${f.nombre}'s %`}
+                onClick={() => setOficinasAbiertas((prev) => new Set(prev).add(f.oficinaNombre))}
+              >
+                {f.nombre}
+              </button>{" "}
+              <span className="text-muted">({f.oficinaNombre.replace(/^GELPI INSURANCE\s*/i, "") || f.oficinaNombre})</span>
+            </Fragment>
+          ))}
+          . They sold this month, so type their % in the row (0 if they are not paid on premium). Until then
+          their payout is blank and not in the total.
         </Banner>
       )}
 
@@ -328,7 +350,7 @@ function LiquidacionContent() {
           puede estar mal y no se nota mirandolo. El caso que lo pidio es un agente que cambia de
           oficina y deja sus polizas viejas con la oficina anterior — ahi la plata se le va a la
           oficina que no es, y el royalty tambien. Normalmente no se ve nada acá. */}
-      {alertas.map((a) => (
+      {alertasPago.map((a) => (
         <Banner
           key={a.tipo}
           tone="bad"
@@ -338,15 +360,32 @@ function LiquidacionContent() {
               onClick={() => setVerAlerta(a.tipo)}
               className="whitespace-nowrap text-xs font-medium underline hover:no-underline"
             >
-              View {a.n === 1 ? "the policy" : `all ${a.n}`}
+              Decide {a.n === 1 ? "it" : `all ${a.n}`}
             </button>
           }
         >
           <AlertTriangle className="w-3.5 h-3.5 inline mr-1.5" />
-          <strong>Check the Book before paying.</strong> {a.titulo}: {a.detalle}
-          {a.monto !== 0 && <> · {money(a.monto)} at stake</>}
+          <strong>Before paying:</strong> {a.titulo}. {a.detalle}
+          {a.monto !== 0 && <> · {money(a.monto)}</>}
         </Banner>
       ))}
+
+      {/* Lo que no mueve plata no merece un banner rojo: una línea gris, y quien quiera lo abre. */}
+      {alertasLibro.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-[12px] text-muted">
+          {alertasLibro.map((a) => (
+            <button
+              key={a.tipo}
+              type="button"
+              onClick={() => setVerAlerta(a.tipo)}
+              className="underline decoration-dotted underline-offset-2 hover:text-foreground"
+              title={a.detalle}
+            >
+              To tidy in the Book: {a.n} · {a.titulo.toLowerCase()}
+            </button>
+          ))}
+        </div>
+      )}
 
       {data && data.sinAsignar !== 0 && (
         <Banner
@@ -365,11 +404,10 @@ function LiquidacionContent() {
 
       <Card>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1080px] text-[13px]">
+          <table className="w-full min-w-[560px] lg:min-w-[1080px] text-[13px]">
             <thead>
               <tr className="text-left text-muted bg-background/60">
                 <th className="px-4 py-2.5 font-medium">Agent</th>
-                <th className="px-4 py-2.5 font-medium">Status</th>
                 {/* LA BASE DE PAGO: lo que vendió el cliente. Va primero porque es el número que
                     manda; lo que cobra la agencia es otra cosa y va después, en gris. */}
                 <th className="px-4 py-2.5 font-medium text-right">New business premium</th>
@@ -377,9 +415,9 @@ function LiquidacionContent() {
                 <th className="px-4 py-2.5 font-medium text-right">Payout</th>
                 {/* El cálculo viejo, para comparar los primeros meses. La línea a la izquierda
                     separa las dos cuentas para que no se lean como una sola. */}
-                <th className="border-l border-border px-4 py-2.5 font-medium text-right text-muted">New business commission</th>
-                <th className="px-4 py-2.5 font-medium text-muted w-24">Comm. %</th>
-                <th className="px-4 py-2.5 font-medium text-right text-muted">Payout (old)</th>
+                <th className="hidden lg:table-cell border-l border-border px-4 py-2.5 font-medium text-right text-muted">New business commission</th>
+                <th className="hidden lg:table-cell px-4 py-2.5 font-medium text-muted w-24">Comm. %</th>
+                <th className="hidden lg:table-cell px-4 py-2.5 font-medium text-right text-muted">Payout (old)</th>
                 <th className="px-4 py-2.5 font-medium text-right">Unclassified premium</th>
               </tr>
             </thead>
@@ -400,7 +438,7 @@ function LiquidacionContent() {
                         })
                       }
                     >
-                      <td className="px-4 py-2.5 font-semibold" colSpan={2}>
+                      <td className="px-4 py-2.5 font-semibold">
                         <span className="inline-flex items-center gap-2">
                           <ChevronRight
                             size={14}
@@ -421,9 +459,9 @@ function LiquidacionContent() {
                       <td className="px-4 py-2.5 text-right tabular-nums font-semibold">{money(g.primaNuevo)}</td>
                       <td />
                       <td className="px-4 py-2.5 text-right tabular-nums font-semibold">{money(g.aPagarPrima)}</td>
-                      <td className="border-l border-border px-4 py-2.5 text-right tabular-nums text-muted">{money(g.comisionNuevo)}</td>
-                      <td />
-                      <td className="px-4 py-2.5 text-right tabular-nums text-muted">{money(g.aPagar)}</td>
+                      <td className="hidden lg:table-cell border-l border-border px-4 py-2.5 text-right tabular-nums text-muted">{money(g.comisionNuevo)}</td>
+                      <td className="hidden lg:table-cell" />
+                      <td className="hidden lg:table-cell px-4 py-2.5 text-right tabular-nums text-muted">{money(g.aPagar)}</td>
                       <td
                         className={
                           g.sinClasificar !== 0
@@ -438,16 +476,40 @@ function LiquidacionContent() {
                     {abierta &&
                       g.agentes.map((f) => (
                         <tr key={f.agenteId} className="border-t border-border">
-                          <td className="px-4 py-2.5 pl-10 font-medium">{f.nombre}</td>
-                          <td className="px-4 py-2.5">
-                            <Badge tone={f.activo ? "ok" : "neutral"}>{f.activo ? "Activo" : "Inactivo"}</Badge>
+                          <td className="px-4 py-2.5 pl-6 md:pl-10 font-medium">
+                            <span className="inline-flex flex-wrap items-center gap-1.5">
+                              {f.nombre}
+                              {!f.activo && <Badge tone="neutral">Inactivo</Badge>}
+                              {f.excel && (
+                                <span title="Paid from her Excel of sales, not from the Book">
+                                  <Badge tone="brand">her Excel</Badge>
+                                </span>
+                              )}
+                            </span>
                           </td>
 
                           {/* El premium es la puerta al detalle: de acá sale el pago, así que tiene
                               que poder abrirse y ver de dónde. Texto plano cuando no hay nada, para
                               no ofrecer un clic que no lleva a ningún lado. */}
                           <td className="px-4 py-2.5 text-right tabular-nums">
-                            {f.primaNuevo === 0 && f.comisionNuevo === 0 && f.comisionSinClasificar === 0 ? (
+                            {f.excel ? (
+                              // Con Excel, el detalle es su cruce: lo que vendió, lo que llegó y lo
+                              // que le quitaron, póliza por póliza. Es la misma pantalla de donde
+                              // sale el PDF que se le manda, así que los números no pueden diferir.
+                              <Link
+                                href={`/comisiones/cruce/?agente=${f.agenteId}&mes=${periodo}`}
+                                className="inline-flex flex-col items-end hover:text-brand"
+                                title={`${f.nombre} is paid from her own Excel: what she sold and the carriers actually paid, minus chargebacks`}
+                              >
+                                <span className="font-medium underline decoration-dotted underline-offset-4">
+                                  {money(f.primaNuevo)}
+                                </span>
+                                <span className="text-[11px] font-normal text-muted">
+                                  {money(f.excel.llegoEnElMes)} arrived
+                                  {f.excel.chargebacksEnElMes !== 0 && <> · {money(f.excel.chargebacksEnElMes)} chargebacks</>}
+                                </span>
+                              </Link>
+                            ) : f.primaNuevo === 0 && f.comisionNuevo === 0 && f.comisionSinClasificar === 0 ? (
                               money(f.primaNuevo)
                             ) : (
                               <button
@@ -507,10 +569,10 @@ function LiquidacionContent() {
                             )}
                           </td>
 
-                          <td className="border-l border-border px-4 py-2.5 text-right tabular-nums text-muted">
+                          <td className="hidden lg:table-cell border-l border-border px-4 py-2.5 text-right tabular-nums text-muted">
                             {money(f.comisionNuevo)}
                           </td>
-                          <td className="px-4 py-2.5 text-muted">
+                          <td className="hidden lg:table-cell px-4 py-2.5 text-muted">
                             {data?.cerrada ? (
                               <span className="tabular-nums">{f.pct}%</span>
                             ) : (
@@ -526,7 +588,7 @@ function LiquidacionContent() {
                               </div>
                             )}
                           </td>
-                          <td className="px-4 py-2.5 text-right tabular-nums text-muted">{money(f.aPagar)}</td>
+                          <td className="hidden lg:table-cell px-4 py-2.5 text-right tabular-nums text-muted">{money(f.aPagar)}</td>
 
                           {/* Se entra acá. Ver que a Heidi le faltan $16.380,91 por decidir no
                               sirve de nada si después hay que ir a buscarla a mano entre cientos
@@ -560,18 +622,18 @@ function LiquidacionContent() {
             {filas.length > 0 && (
               <tfoot>
                 <tr className="border-t-2 border-border bg-background/60">
-                  <td className="px-4 py-2.5 font-semibold" colSpan={2}>
+                  <td className="px-4 py-2.5 font-semibold">
                     Total {etiquetaPeriodo(periodo)} · {grupos.length} oficina{grupos.length === 1 ? "" : "s"} ·{" "}
                     {filas.length} agente{filas.length === 1 ? "" : "s"}
                   </td>
                   <td className="px-4 py-2.5 text-right tabular-nums font-semibold">{money(totalPrimaNuevo)}</td>
                   <td />
                   <td className="px-4 py-2.5 text-right tabular-nums font-semibold">{money(totalAPagarPrima)}</td>
-                  <td className="border-l border-border px-4 py-2.5 text-right tabular-nums text-muted">
+                  <td className="hidden lg:table-cell border-l border-border px-4 py-2.5 text-right tabular-nums text-muted">
                     {money(totalNuevo)}
                   </td>
-                  <td />
-                  <td className="px-4 py-2.5 text-right tabular-nums text-muted">{money(totalAPagar)}</td>
+                  <td className="hidden lg:table-cell" />
+                  <td className="hidden lg:table-cell px-4 py-2.5 text-right tabular-nums text-muted">{money(totalAPagar)}</td>
                   <td
                     className={
                       totalSinClasificar !== 0
@@ -592,12 +654,23 @@ function LiquidacionContent() {
         </div>
       </Card>
 
-      {verAlerta && <AlertasLibroPanel tipo={verAlerta} onClose={() => setVerAlerta(null)} />}
+      {verAlerta && (
+        <AlertasLibroPanel
+          tipo={verAlerta}
+          onClose={() => setVerAlerta(null)}
+          // Resolver una alerta puede mover plata de un agente a otro: se recargan las dos cosas.
+          onCambio={() => {
+            void getAlertasDelLibro().then(setAlertas);
+            cargar();
+          }}
+        />
+      )}
 
       {verDetalle && (
         <DetalleAgenteDrawer
           agenteId={verDetalle.id}
           nombre={verDetalle.nombre}
+          excel={data?.filas.find((x) => x.agenteId === verDetalle.id)?.excel ?? null}
           periodo={periodo}
           etiquetaPeriodo={etiquetaPeriodo(periodo)}
           focoInicial={verDetalle.foco}

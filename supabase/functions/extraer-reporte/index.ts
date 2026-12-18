@@ -207,6 +207,18 @@ function coerceDate(v: unknown): string | null {
     if (anio >= 1900 && anio <= 2200 && mes >= 1 && mes <= 12) return `${aaaamm[1]}-${aaaamm[2]}-01`;
   }
 
+  // "Nov 30, 2026": así fecha el export de ventas de QQ. new Date() lo entiende, pero a la hora
+  // local del servidor; se arma a mano para que el día nunca dependa de la zona horaria.
+  const mesIngles = s.match(/^([A-Za-z]{3})[A-Za-z]*\.?\s+(\d{1,2}),?\s+(\d{4})$/);
+  if (mesIngles) {
+    const MESES_EN: Record<string, string> = {
+      jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06",
+      jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12",
+    };
+    const mm = MESES_EN[mesIngles[1].toLowerCase()];
+    if (mm) return `${mesIngles[3]}-${mm}-${mesIngles[2].padStart(2, "0")}`;
+  }
+
   // Nombres de mes en español, ANTES del new Date() de abajo. JavaScript no los conoce: a
   // new Date("Agosto 2026") no le da error — le da 2026-01-01, porque lee el año y descarta la
   // palabra que no entiende. Ese uno de enero después parece una fecha real y nadie lo cuestiona.
@@ -948,6 +960,80 @@ function extraerUnitedAuto(texto: string): ExtraccionResultado | null {
       `statement declara al pie.`,
     filas: filas as ExtraccionResultado["filas"],
     total_filas_documento: filas.length,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// El Excel de ventas de las agentes (export de QQ): se lee sin IA
+// ---------------------------------------------------------------------------
+// Arturo, 17 de diciembre de 2026, con el Excel de noviembre de Anabel: "que no se fije en el
+// revenue que dice en el Excel, pero que revise contra el nombre del cliente, el carrier y el
+// número de póliza con el premium". Con la IA haciendo el mapeo había dos trampas servidas:
+//
+//   - "Revenue" es lo que QQ calcula que gana la agencia. Tiene forma de prima y no lo es. Si la
+//     IA la tomara por "prima", el cruce compararía comisión contra prima y nada cuadraría.
+//   - "Lead source" trae nombres de PERSONAS ("Arturo Gelpi", "Greter Rodriguez", "ELIANYS
+//     ESPINA"): quién refirió al cliente. La agente es "Producer". Confundirlas manda la venta a
+//     otra persona.
+//
+// El export de QQ siempre trae las mismas columnas, así que se reconoce por los encabezados y se
+// lee con un mapeo fijo. Revenue, Lead source e Items quedan guardados en campos_extra, a la vista,
+// pero no se usan para nada.
+const COLUMNAS_VENTAS_QQ: Record<string, string> = {
+  "sold date": "fecha_venta",
+  "customer": "cliente_nombre_crudo",
+  "policy type": "ramo",
+  "carrier": "aseguradora_nombre_crudo",
+  "premium": "prima",
+  "producer": "agente_nombre_crudo",
+  "policy #": "numero_poliza",
+};
+
+function mapeoVentasQq(headers: string[]): Record<string, string> | null {
+  const mapeo: Record<string, string> = {};
+  for (const h of headers) {
+    const campo = COLUMNAS_VENTAS_QQ[h.trim().toLowerCase()];
+    if (campo && !Object.values(mapeo).includes(campo)) mapeo[h] = campo;
+  }
+  return Object.keys(mapeo).length === Object.keys(COLUMNAS_VENTAS_QQ).length ? mapeo : null;
+}
+
+function extraccionVentasQq(
+  filas: Record<string, unknown>[],
+  headers: string[],
+  mapeo: Record<string, string>,
+): ExtraccionResultado {
+  const columna = (campo: string) => Object.keys(mapeo).find((k) => mapeo[k] === campo) ?? "";
+  const porMes = new Map<string, number>();
+  const productores = new Set<string>();
+  let prima = 0;
+  let conDatos = 0;
+  for (const f of filas) {
+    const poliza = String(f[columna("numero_poliza")] ?? "").trim();
+    const cliente = String(f[columna("cliente_nombre_crudo")] ?? "").trim();
+    if (!poliza && !cliente) continue;
+    conDatos++;
+    const fecha = coerceDate(f[columna("fecha_venta")]);
+    if (fecha) porMes.set(fecha.slice(0, 7), (porMes.get(fecha.slice(0, 7)) ?? 0) + 1);
+    const productor = String(f[columna("agente_nombre_crudo")] ?? "").trim();
+    if (productor) productores.add(productor);
+    prima += coerceNumber(f[columna("prima")]) ?? 0;
+  }
+  // El período es el mes que más ventas tiene: un Excel de noviembre puede traer una venta del 1
+  // de diciembre si se exportó tarde, y eso no lo convierte en un reporte de diciembre.
+  const periodo = [...porMes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  return {
+    tipo_detectado: "venta_interna",
+    aseguradora_detectada: null,
+    periodo,
+    mapeo_columnas: mapeo,
+    columnas_sin_mapeo: headers.filter((h) => !mapeo[h]),
+    confianza_promedio: 1,
+    resumen:
+      `Excel de ventas de QQ leído sin IA: ${conDatos} ventas por $${prima.toFixed(2)} de prima` +
+      (productores.size ? ` (${[...productores].join(", ")})` : "") +
+      `. La columna Revenue no se usa: se le paga por lo que la compañía de verdad pagó.`,
+    filas: [],
   };
 }
 
@@ -1787,6 +1873,7 @@ Deno.serve(async (req: Request) => {
     let extraccion: ExtraccionResultado;
     let filasCrudas: Record<string, unknown>[] = [];
     let headers: string[] = [];
+    let esVentasQq = false;
 
     if (esCsv || esXlsx) {
       filasCrudas = esCsv ? parseCsv(new TextDecoder("utf-8").decode(bytes)) : parseXlsx(bytes);
@@ -1818,7 +1905,11 @@ Deno.serve(async (req: Request) => {
         `Primeras ${muestra.length} filas (de ${filasCrudas.length} totales) en JSON:\n` +
         JSON.stringify(muestra, null, 0);
 
-      extraccion = await callOpenAI({
+      // El Excel de ventas de QQ no pasa por la IA: se reconoce por sus columnas y se lee con un
+      // mapeo fijo (ver extraccionVentasQq).
+      const mapeoQq = mapeoVentasQq(headers);
+      if (mapeoQq) esVentasQq = true;
+      extraccion = mapeoQq ? extraccionVentasQq(filasCrudas, headers, mapeoQq) : await callOpenAI({
         apiKey: OPENAI_API_KEY,
         model: OPENAI_MODEL,
         variante: varianteEsperada,
@@ -2002,7 +2093,11 @@ Deno.serve(async (req: Request) => {
     }
 
     const tipoDetectado = extraccion.tipo_detectado || reporte.tipo;
-    const tipoEfectivo = reporte.tipo && reporte.tipo !== "otro" ? reporte.tipo : tipoDetectado;
+    // El Excel de ventas de QQ es un reporte de ventas aunque se haya subido con otro tipo: leerlo
+    // como statement metería las ventas de la agente como si fueran comisión cobrada.
+    const tipoEfectivo = esVentasQq
+      ? "venta_interna"
+      : reporte.tipo && reporte.tipo !== "otro" ? reporte.tipo : tipoDetectado;
 
     // Resolver aseguradora_id si falta
     let aseguradoraId: string | null = reporte.aseguradora_id ?? null;
@@ -2043,6 +2138,7 @@ Deno.serve(async (req: Request) => {
       periodo: reporte.periodo ?? extraccion.periodo ?? null,
     };
     if (aseguradoraId && !reporte.aseguradora_id) metaUpdate.aseguradora_id = aseguradoraId;
+    if (esVentasQq && reporte.tipo !== "venta_interna") metaUpdate.tipo = "venta_interna";
 
     // -----------------------------------------------------------------------
     // Construir filas finales aplicando el mapeo (para CSV/XLSX) o usando las
@@ -2638,8 +2734,17 @@ async function procesarAbb(
   const [{ data: agentes }, { data: oficinas }, { data: aseguradoras }] = await Promise.all([
     admin.from("agentes").select("id, nombre, oficina_id").eq("activo", true),
     admin.from("oficinas").select("id, nombre"),
-    admin.from("aseguradoras").select("id, nombre"),
+    admin.from("aseguradoras").select("id, nombre, grupo"),
   ]);
+  // La compañía madre de cada aseguradora. Kemper no emite pólizas: las emiten sus compañías
+  // suscriptoras (Response, Response Worldwide, Warner, Infinity), y el Book guarda la que emitió
+  // mientras el statement lo manda Kemper. Es la misma póliza. Sin esto, cada subida del Book que
+  // nombraba otra compañía del grupo creaba una segunda fila con el mismo número (ver migración
+  // 20261218000002: eran 36).
+  const grupoPorAseguradora = new Map<string, string>(
+    (aseguradoras ?? []).map((a: any) => [a.id as string, (a.grupo as string | null) ?? (a.id as string)]),
+  );
+  const grupoDe = (id: string) => grupoPorAseguradora.get(id) ?? id;
   const agentesNorm = (agentes ?? []).map((a: any) => ({ ...a, n: normalizarTexto(a.nombre) }));
   const oficinasNorm = (oficinas ?? []).map((o: any) => ({ ...o, n: normalizarTexto(o.nombre) }));
   const aseguradorasNorm = (aseguradoras ?? []).map((a: any) => ({ ...a, n: normalizarTexto(a.nombre) }));
@@ -2783,10 +2888,10 @@ async function procesarAbb(
       if (crudo) agentesNoReconocidos.set(crudo, (agentesNoReconocidos.get(crudo) ?? 0) + 1);
     }
 
-    // Si dos filas del mismo archivo son la misma póliza (misma aseguradora + número), se
-    // queda con la última — igual que antes, cuando se procesaba fila por fila y la segunda
-    // terminaba actualizando el registro que había dejado la primera.
-    prepPorClave.set(`${aseguradoraId}|${numeroNormalizado}`, {
+    // Si dos filas del mismo archivo son la misma póliza (mismo número dentro de la misma
+    // compañía madre), se queda con la última — igual que antes, cuando se procesaba fila por
+    // fila y la segunda terminaba actualizando el registro que había dejado la primera.
+    prepPorClave.set(`${grupoDe(aseguradoraId)}|${numeroNormalizado}`, {
       numeroPoliza,
       numeroNormalizado,
       aseguradoraId,
@@ -2833,11 +2938,20 @@ async function procesarAbb(
 
   // 4. Resolver pólizas ya existentes en lote (misma clave que la unique de la tabla).
   const numerosUnicos = Array.from(new Set(prep.map((p) => p.numeroNormalizado)));
+  // Primero la compañía exacta; si no está, cualquier fila del mismo grupo. Así la póliza que
+  // el Book trae como "Response Worldwide" encuentra la que ya existía como "Kemper" y la
+  // actualiza, en vez de crear otra al lado. Cambiarle la compañía no choca con la unique: si
+  // hubiera una fila con la compañía exacta, la habría encontrado el primer mapa.
   const existentePorClave = new Map<string, string>();
+  const existentePorGrupo = new Map<string, string>();
   await enLotes(numerosUnicos, LOOKUP_CHUNK, async (trozo) => {
     const { data, error } = await admin.from("polizas").select("id, aseguradora_id, numero_normalizado").in("numero_normalizado", trozo);
     if (error) throw new ReporteError(`Buscando pólizas existentes: ${error.message}`);
-    for (const p of data ?? []) existentePorClave.set(`${p.aseguradora_id}|${p.numero_normalizado}`, p.id);
+    for (const p of data ?? []) {
+      existentePorClave.set(`${p.aseguradora_id}|${p.numero_normalizado}`, p.id);
+      const kg = `${grupoDe(p.aseguradora_id)}|${p.numero_normalizado}`;
+      if (!existentePorGrupo.has(kg)) existentePorGrupo.set(kg, p.id);
+    }
   });
 
   // 5. Armar filas a guardar y separarlas: nuevas (insert) vs existentes (upsert por id). No
@@ -2856,7 +2970,9 @@ async function procesarAbb(
   let actualizadas = 0;
   let agenteRespetado = 0;
   for (const p of prep) {
-    const idExistente = existentePorClave.get(`${p.aseguradoraId}|${p.numeroNormalizado}`);
+    const idExistente =
+      existentePorClave.get(`${p.aseguradoraId}|${p.numeroNormalizado}`) ??
+      existentePorGrupo.get(`${grupoDe(p.aseguradoraId)}|${p.numeroNormalizado}`);
     const fila: Record<string, unknown> = {
       cliente_id: clienteIdPorNombre.get(p.nombreNorm) ?? null,
       numero_poliza: p.numeroPoliza,

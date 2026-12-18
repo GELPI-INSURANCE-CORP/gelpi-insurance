@@ -35,6 +35,8 @@ const en = {
   "nav.agents": "Agents",
   "nav.account": "My account",
   "nav.statementDetail": "Statement detail",
+  "nav.agentSales": "Agent sales",
+  "nav.agentStatement": "Agent statement",
   "nav.signOut": "Sign out",
 
   // --- Pantalla de Commissions (la lista de statements) ---
@@ -177,6 +179,8 @@ const es: Partial<Record<ClaveTexto, string>> = {
   "nav.agents": "Agentes",
   "nav.account": "Mi cuenta",
   "nav.statementDetail": "Detalle del statement",
+  "nav.agentSales": "Ventas de agentes",
+  "nav.agentStatement": "Statement de la agente",
   "nav.signOut": "Salir",
 
   "statements.title": "Statements recibidos",

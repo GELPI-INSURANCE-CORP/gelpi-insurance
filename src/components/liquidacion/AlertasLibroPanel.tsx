@@ -1,9 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { SidePanel, Badge, Loading } from "@/components/agentes/ui";
+import { useCallback, useEffect, useState } from "react";
+import { SidePanel, Badge, Loading, Button } from "@/components/agentes/ui";
 import { money, fecha as fmtFecha } from "@/lib/format";
-import { getDetalleAlertaDelLibro, type FilaAlertaLibro } from "@/lib/queries/liquidacion";
+import {
+  getDetalleAlertaDelLibro,
+  unirPolizas,
+  descartarAlerta,
+  resolverLineaVsBook,
+  type FilaAlertaLibro,
+} from "@/lib/queries/liquidacion";
 import { BOM_CSV } from "@/lib/csv";
 import { porQue } from "@/lib/errores";
 
@@ -19,14 +25,14 @@ import { porQue } from "@/lib/errores";
 
 const TITULOS: Record<string, { titulo: string; ayuda: string }> = {
   poliza_duplicada: {
-    titulo: "Policy numbers loaded twice",
+    titulo: "Same policy number under two different carriers",
     ayuda:
-      "En cada caso una cobró en un statement y la otra no. Puede ser la misma póliza escrita de dos maneras —Kemper compró Infinity, así que la misma póliza llega como Infinity desde el Book y como Kemper desde el statement— o pueden ser dos pólizas distintas del mismo cliente, porque un cliente puede tener una póliza con una compañía y después otra con otra. Mirá la columna Cobró: el statement dice cuál puso la plata. La decisión es tuya; el sistema no borra nada.",
+      "La misma póliza bajo Kemper y una de sus compañías suscriptoras (Response, Response Worldwide, Warner, Infinity) o bajo National General y Direct General ya no aparece acá: el sistema sabe que es una sola póliza y las une solo. Lo que queda es el mismo número en dos compañías que no tienen nada que ver — casi siempre un número mal tecleado en el Book. No cambia el pago de nadie. Si son dos pólizas distintas de verdad, marcalo y no vuelve a salir.",
   },
   linea_vs_book: {
-    titulo: "Commission paid to an agent who is no longer the one on the Book",
+    titulo: "Commission paid to an agent the Book does not show",
     ayuda:
-      "Se subió una versión nueva del Book después de conciliar el statement y esas pólizas cambiaron de dueño. La comisión no se movió sola, a propósito: una subida del Book no puede repagarle a nadie en silencio. Cada caso va en dos renglones — arriba dónde está hoy la comisión, abajo lo que dice el Book ahora. Y no es sólo quién cobra: si las dos personas están en oficinas distintas, también cambia el royalty.",
+      "La comisión de estas líneas está a nombre de un agente y el Book dice otro. La comisión no se mueve sola, a propósito: una subida del Book no puede repagarle a nadie en silencio. Decidís vos: pagarla como dice el Book, o dejarla donde está porque el Book es el que está mal. Si los dos agentes están en oficinas distintas, también cambia el royalty. Cuando el Book dice el código de la agencia (ARTURO GELPI) no sale acá: la casa no le gana a la agente que vendió.",
   },
   oficina_cruzada: {
     titulo: "The policy's office is not the agent's office",
@@ -34,23 +40,54 @@ const TITULOS: Record<string, { titulo: string; ayuda: string }> = {
       "Pasa cuando un agente cambia de oficina y sus pólizas viejas se quedan con la anterior. O la póliza ya no es suya, o la oficina quedó vieja — las dos cosas hay que decidirlas a mano, porque de acá sale el royalty.",
   },
   poliza_sin_dueno: {
-    titulo: "Policies with no agent or no office",
-    ayuda: "Una póliza sin agente no se le paga a nadie, y una sin oficina no entra en el royalty de ninguna.",
+    titulo: "Policies with commission but no agent or office",
+    ayuda: "Sólo las que tienen comisión encima: una póliza del Book sin agente que nunca cobró nada no le quita plata a nadie. Éstas sí — sin agente no se le paga a nadie, y sin oficina no entran en el royalty de ninguna. Se asignan en Conciliación.",
   },
 };
 
-export default function AlertasLibroPanel({ tipo, onClose }: { tipo: string; onClose: () => void }) {
+export default function AlertasLibroPanel({
+  tipo,
+  onClose,
+  onCambio,
+}: {
+  tipo: string;
+  onClose: () => void;
+  // Resolver un caso puede mover comisión de un agente a otro: la pantalla de atrás recarga.
+  onCambio?: () => void;
+}) {
   const [filas, setFilas] = useState<FilaAlertaLibro[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState(false);
+
+  const cargar = useCallback(() => {
+    setFilas(null);
+    return getDetalleAlertaDelLibro(tipo)
+      .then(setFilas)
+      .catch((e) => setError(porQue(e, "Could not load the detail.")));
+  }, [tipo]);
 
   useEffect(() => {
-    let vivo = true;
-    setFilas(null);
-    getDetalleAlertaDelLibro(tipo)
-      .then((f) => { if (vivo) setFilas(f); })
-      .catch((e) => { if (vivo) setError(porQue(e, "Could not load the detail.")); });
-    return () => { vivo = false; };
-  }, [tipo]);
+    void cargar();
+  }, [cargar]);
+
+  // Cada salida es una decisión de Arturo y queda en auditoria. Después se recarga la lista: el
+  // caso resuelto desaparece, que es la prueba de que se guardó.
+  async function decidir(fn: () => Promise<void>, hecho: string) {
+    setGuardando(true);
+    setError(null);
+    setAviso(null);
+    try {
+      await fn();
+      setAviso(hecho);
+      await cargar();
+      onCambio?.();
+    } catch (e) {
+      setError(porQue(e, "Could not save."));
+    } finally {
+      setGuardando(false);
+    }
+  }
 
   const meta = TITULOS[tipo] ?? { titulo: "Review the Book", ayuda: "" };
 
@@ -82,6 +119,7 @@ export default function AlertasLibroPanel({ tipo, onClose }: { tipo: string; onC
   return (
     <SidePanel open onClose={onClose} title={meta.titulo} subtitle="What needs reviewing in the Book" width="1100px">
       {error && <div className="mb-3 rounded-lg bg-bad-bg px-3 py-2 text-[13px] text-bad-fg">{error}</div>}
+      {aviso && <div className="mb-3 rounded-lg bg-ok-bg px-3 py-2 text-[13px] text-ok-fg">{aviso}</div>}
       {!error && filas === null && <Loading />}
       {filas !== null && (
         <div className="flex min-w-0 flex-col gap-4">
@@ -115,11 +153,24 @@ export default function AlertasLibroPanel({ tipo, onClose }: { tipo: string; onC
                   {/* Agente y oficina van en el encabezado y no en cada fila: son los mismos
                       en las dos mitades del par, asi que repetirlos era ruido -- y dos columnas
                       de ancho que hacian que la tabla no entrara en el panel. */}
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-border bg-background/60 px-4 py-2">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border bg-background/60 px-4 py-2">
                     <span className="text-[13px] font-medium tabular-nums">{g.clave}</span>
-                    <span className="text-[11px] text-muted">
-                      {g.filas[0]?.agente} · {g.filas[0]?.oficina}
-                    </span>
+                    {tipo === "linea_vs_book" ? (
+                      <span className="text-[11px] text-muted">
+                        Commission is with <strong className="text-foreground">{g.filas[0]?.agente}</strong> · the Book says{" "}
+                        <strong className="text-foreground">{g.filas[0]?.agenteBook}</strong>
+                      </span>
+                    ) : (
+                      <span className="text-[11px] text-muted">
+                        {g.filas[0]?.agente} · {g.filas[0]?.oficina}
+                      </span>
+                    )}
+                    <AccionesDelCaso
+                      tipo={tipo}
+                      filas={g.filas}
+                      guardando={guardando}
+                      decidir={decidir}
+                    />
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full table-auto text-[12.5px]">
@@ -213,4 +264,95 @@ export default function AlertasLibroPanel({ tipo, onClose }: { tipo: string; onC
       )}
     </SidePanel>
   );
+}
+
+// Los botones de cada caso. Sólo se ofrece lo que se puede hacer de verdad con ese caso.
+function AccionesDelCaso({
+  tipo,
+  filas,
+  guardando,
+  decidir,
+}: {
+  tipo: string;
+  filas: FilaAlertaLibro[];
+  guardando: boolean;
+  decidir: (fn: () => Promise<void>, hecho: string) => Promise<void>;
+}) {
+  if (tipo === "linea_vs_book") {
+    const ids = filas.map((f) => f.lineaId).filter((x): x is string => Boolean(x));
+    if (ids.length === 0) return null;
+    const ahora = (filas[0]?.agente ?? "").replace(/\s*\(.*\)$/, "");
+    const book = (filas[0]?.agenteBook ?? "").replace(/\s*\(.*\)$/, "");
+    const total = filas.reduce((t, f) => t + f.comision, 0);
+    return (
+      <div className="flex flex-wrap gap-1.5">
+        <Button
+          size="sm"
+          variant="primary"
+          disabled={guardando}
+          title={`Move ${money(total)} of commission to ${book}, as the Book says`}
+          onClick={() =>
+            decidir(
+              async () => { for (const id of ids) await resolverLineaVsBook(id, true); },
+              `${money(total)} moved to ${book}.`,
+            )
+          }
+        >
+          Pay {book}
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={guardando}
+          title={`Leave it with ${ahora}: the Book is the one that is wrong`}
+          onClick={() =>
+            decidir(
+              async () => { for (const id of ids) await resolverLineaVsBook(id, false); },
+              `Kept with ${ahora}. It will not be flagged again.`,
+            )
+          }
+        >
+          Keep {ahora}
+        </Button>
+      </div>
+    );
+  }
+  if (tipo === "poliza_duplicada") {
+    const clave = filas[0]?.clave ?? "";
+    const grupos = new Set(filas.map((f) => f.grupo));
+    const queda = filas.find((f) => f.seQueda) ?? filas[0];
+    const otras = filas.filter((f) => f.polizaId !== queda?.polizaId);
+    return (
+      <div className="flex flex-wrap gap-1.5">
+        {grupos.size === 1 && queda && (
+          <Button
+            size="sm"
+            variant="primary"
+            disabled={guardando}
+            title="Same carrier group: keep one row and move everything to it"
+            onClick={() =>
+              decidir(
+                async () => { for (const o of otras) await unirPolizas(queda.polizaId, o.polizaId); },
+                `${clave}: merged into one policy.`,
+              )
+            }
+          >
+            Same policy — merge
+          </Button>
+        )}
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={guardando}
+          title="They are two different policies. Stop flagging this number."
+          onClick={() =>
+            decidir(() => descartarAlerta("poliza_duplicada", clave), `${clave}: will not be flagged again.`)
+          }
+        >
+          Different policies — OK
+        </Button>
+      </div>
+    );
+  }
+  return null;
 }

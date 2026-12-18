@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { fetchTodasLineasComision, listOficinasSimple } from "@/lib/queries/agentes";
+import { getCruceAgente, resumirCruce, type ResumenCruce } from "@/lib/queries/cruce";
 
 // Estados que cuentan como comisión ya conciliada (la que sabemos de quién es). Las líneas en
 // excepción NO se cuentan: hasta que no se resuelven en Conciliación no hay dueño confirmado,
@@ -37,6 +38,12 @@ export interface FilaLiquidacion {
   // "no cobra nada" y el otro es "falta configurarlo", y la pantalla los muestra distinto.
   pctPrima: number | null;
   aPagarPrima: number;
+  // Las agentes que mandan su Excel de ventas (Anabel, Nadira) no se pagan con lo que el Book les
+  // acredita sino con el cruce de su Excel contra los statements: lo que vendieron y la compañía
+  // de verdad pagó, menos las cancelaciones de lo ya pagado. Arturo: *"si el total a pagar no va
+  // a salir aquí, entonces muéstrame dónde"* — sale acá, y es el MISMO número de la pantalla de
+  // Agent sales y del PDF que se le manda. Cuando está, primaNuevo y aPagarPrima salen de acá.
+  excel?: ResumenCruce | null;
 }
 
 export interface Liquidacion {
@@ -168,6 +175,8 @@ async function getLiquidacionEnVivo(periodo: string): Promise<Liquidacion> {
     };
   });
 
+  await aplicarExcelDeVentas(filas, periodo);
+
   return {
     periodo,
     filas,
@@ -179,6 +188,37 @@ async function getLiquidacionEnVivo(periodo: string): Promise<Liquidacion> {
     cerrada: false,
     cerradaEn: null,
   };
+}
+
+// Para cada agente con Excel de ventas en ese mes, el pago sale del cruce. Una falla acá no
+// puede dejar la pantalla en blanco: esa agente se queda con el cálculo del Book y se avisa en la
+// consola, que es mejor que nadie cobre nada.
+async function aplicarExcelDeVentas(filas: FilaLiquidacion[], periodo: string): Promise<void> {
+  const { data, error } = await supabase.rpc("agentes_con_ventas");
+  if (error) {
+    console.warn("agentes_con_ventas", error);
+    return;
+  }
+  const conExcel = new Set(
+    ((data ?? []) as { agente_id: string | null; meses: string[] | null }[])
+      .filter((r) => r.agente_id && (r.meses ?? []).includes(periodo))
+      .map((r) => r.agente_id as string),
+  );
+  await Promise.all(
+    filas
+      .filter((f) => conExcel.has(f.agenteId))
+      .map(async (f) => {
+        try {
+          const ventas = await getCruceAgente(f.agenteId, periodo);
+          const r = resumirCruce(ventas, periodo, f.pctPrima ?? 0);
+          f.excel = r;
+          f.primaNuevo = r.netoDelMes;
+          f.aPagarPrima = f.pctPrima == null ? 0 : r.aPagar;
+        } catch (e) {
+          console.warn("cruce de", f.nombre, e);
+        }
+      }),
+  );
 }
 
 export async function getLiquidacion(periodo: string): Promise<Liquidacion> {
@@ -396,6 +436,9 @@ export interface AlertaDelLibro {
   detalle: string;
   n: number;
   monto: number;
+  // 'pago' = puede cambiar lo que se le paga a alguien (va en rojo). 'libro' = orden del Book,
+  // no mueve plata (va en gris, chiquito). Ver 20261218000002.
+  nivel: "pago" | "libro";
 }
 
 export async function getAlertasDelLibro(): Promise<AlertaDelLibro[]> {
@@ -409,6 +452,7 @@ export async function getAlertasDelLibro(): Promise<AlertaDelLibro[]> {
     detalle: String(d.detalle ?? ""),
     n: Number(d.n ?? 0),
     monto: Number(d.monto ?? 0),
+    nivel: d.nivel === "libro" ? "libro" : "pago",
   }));
 }
 
@@ -434,6 +478,9 @@ export interface FilaAlertaLibro {
   oficina: string;
   // true = es la fila que tiene las lineas de comision colgadas, o sea la que cobro.
   seQueda: boolean | null;
+  // Sólo en "linea_vs_book": la línea de comisión y lo que dice el Book, para poder decidir.
+  lineaId: string | null;
+  agenteBook: string | null;
 }
 
 export async function getDetalleAlertaDelLibro(tipo: string): Promise<FilaAlertaLibro[]> {
@@ -456,7 +503,29 @@ export async function getDetalleAlertaDelLibro(tipo: string): Promise<FilaAlerta
     agente: String(d.agente ?? "—"),
     oficina: String(d.oficina ?? "—"),
     seQueda: d.se_queda == null ? null : Boolean(d.se_queda),
+    lineaId: (d.linea_id as string) ?? null,
+    agenteBook: (d.agente_book as string) ?? null,
   }));
+}
+
+// Las salidas de cada alerta. Las tres dejan rastro en auditoria.
+export async function unirPolizas(queda: string, sale: string): Promise<void> {
+  const { error } = await supabase.rpc("unir_polizas", { p_queda: queda, p_sale: sale, p_motivo: null });
+  if (error) throw error;
+}
+
+export async function descartarAlerta(tipo: string, clave: string, nota?: string): Promise<void> {
+  const { error } = await supabase.rpc("descartar_alerta", { p_tipo: tipo, p_clave: clave, p_nota: nota ?? null });
+  if (error) throw error;
+}
+
+export async function resolverLineaVsBook(lineaId: string, seguirBook: boolean): Promise<void> {
+  const { error } = await supabase.rpc("resolver_linea_vs_book", {
+    p_linea_id: lineaId,
+    p_seguir_book: seguirBook,
+    p_nota: null,
+  });
+  if (error) throw error;
 }
 
 export async function getDetalleAgente(

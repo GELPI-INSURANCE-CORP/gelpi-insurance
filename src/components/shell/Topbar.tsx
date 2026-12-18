@@ -16,6 +16,8 @@ const TITLES: Record<string, ClaveTexto> = {
   "/comisiones/statement": "nav.statementDetail",
   "/comisiones/conciliacion": "nav.reconciliation",
   "/comisiones/liquidacion": "nav.payout",
+  "/comisiones/cruce": "nav.agentSales",
+  "/comisiones/estado-agente": "nav.agentStatement",
   "/comisiones/agentes": "nav.agents",
   "/comisiones/clientes": "nav.book",
   "/comisiones/oficinas": "nav.offices",
