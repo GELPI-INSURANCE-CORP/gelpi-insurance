@@ -43,6 +43,15 @@ function periodosDisponibles(): string[] {
   return out;
 }
 
+// Ninguna compañía le paga a la agencia más de ~20% de la prima. Un % de prima por encima de eso
+// no es una comisión, es un error de tipeo: Luis Manuel tenía 100 y su "payout" salía igual a todo
+// su premium (-$1,555.26 en noviembre 2026). Se trata como si faltara: no se suma al total, se
+// pide corregirlo con nombre y no deja cerrar el mes.
+const PCT_PRIMA_MAX = 25;
+function pctDudoso(f: { esDuenoOficina: boolean; pctPrima: number | null }): boolean {
+  return !f.esDuenoOficina && f.pctPrima != null && f.pctPrima > PCT_PRIMA_MAX;
+}
+
 function LiquidacionContent() {
   const [periodo, setPeriodo] = useState(periodoActual);
   const [data, setData] = useState<Liquidacion | null>(null);
@@ -123,8 +132,10 @@ function LiquidacionContent() {
   async function guardarPctPrima(agenteId: string, valor: string) {
     const texto = valor.trim();
     const pct = texto === "" ? null : Number(texto);
-    if (pct !== null && (!Number.isFinite(pct) || pct < 0 || pct > 100)) {
-      setError("The percentage of premium has to be a number between 0 and 100.");
+    if (pct !== null && (!Number.isFinite(pct) || pct < 0 || pct > PCT_PRIMA_MAX)) {
+      setError(
+        `The percentage of premium has to be between 0 and ${PCT_PRIMA_MAX}. No carrier pays the agency more than that — 1 means 1% of the premium.`
+      );
       setPctPrimaEditado((prev) => {
         const next = { ...prev };
         delete next[agenteId];
@@ -147,6 +158,13 @@ function LiquidacionContent() {
 
   async function onCerrarMes() {
     if (!data) return;
+    const dudosos = data.filas.filter(pctDudoso);
+    if (dudosos.length > 0) {
+      setError(
+        `Fix the % of premium of ${dudosos.map((f) => `${f.nombre} (${f.pctPrima}%)`).join(", ")} before closing the month.`
+      );
+      return;
+    }
     const aviso =
       data.sinAsignar !== 0
         ? `Ojo: quedan ${money(data.sinAsignar)} de comisión sin dueño que NO entran en este pago.\n\n`
@@ -207,11 +225,11 @@ function LiquidacionContent() {
         primaNuevo: agentes.reduce((s, a) => s + a.primaNuevo, 0),
         // Las dueñas quedan fuera del total a pagar: su premium se sigue viendo, porque es
         // producción de la oficina y cuenta para el royalty, pero no hay un cheque que girarles.
-        aPagarPrima: agentes.reduce((s, a) => s + (a.esDuenoOficina ? 0 : a.aPagarPrima), 0),
+        aPagarPrima: agentes.reduce((s, a) => s + (a.esDuenoOficina || pctDudoso(a) ? 0 : a.aPagarPrima), 0),
         comisionNuevo: agentes.reduce((s, a) => s + a.comisionNuevo, 0),
         aPagar: agentes.reduce((s, a) => s + a.aPagar, 0),
         sinClasificar: agentes.reduce((s, a) => s + a.primaSinClasificar, 0),
-        sinPct: agentes.filter((a) => !a.esDuenoOficina && a.pctPrima == null && a.primaNuevo !== 0).length,
+        sinPct: agentes.filter((a) => (!a.esDuenoOficina && a.pctPrima == null && a.primaNuevo !== 0) || pctDudoso(a)).length,
       }))
       .sort((a, b) => b.primaNuevo - a.primaNuevo);
   }, [filas]);
@@ -223,7 +241,8 @@ function LiquidacionContent() {
   const totalSinClasificar = filas.reduce((s, f) => s + f.primaSinClasificar, 0);
   const totalAPagar = filas.reduce((s, f) => s + f.aPagar, 0);
   const totalPrimaNuevo = filas.reduce((s, f) => s + f.primaNuevo, 0);
-  const totalAPagarPrima = filas.reduce((s, f) => s + (f.esDuenoOficina ? 0 : f.aPagarPrima), 0);
+  const totalAPagarPrima = filas.reduce((s, f) => s + (f.esDuenoOficina || pctDudoso(f) ? 0 : f.aPagarPrima), 0);
+  const pctDudosos = filas.filter(pctDudoso);
   // Cuántos venden pero todavía no tienen definido el % sobre premium. Mientras ese número no
   // sea cero, el total a pagar de abajo está incompleto y hay que decirlo — con NOMBRE: "3 agents
   // have no %" obligaba a abrir las seis oficinas para encontrar a quién le faltaba.
@@ -343,6 +362,28 @@ function LiquidacionContent() {
           ))}
           . They sold this month, so type their % in the row (0 if they are not paid on premium). Until then
           their payout is blank and not in the total.
+        </Banner>
+      )}
+      {!data?.cerrada && pctDudosos.length > 0 && (
+        <Banner tone="bad">
+          <AlertTriangle className="w-3.5 h-3.5 inline mr-1.5" />
+          {pctDudosos.map((f, i) => (
+            <Fragment key={f.agenteId}>
+              {i > 0 && (i === pctDudosos.length - 1 ? " and " : ", ")}
+              <button
+                type="button"
+                className="font-medium underline decoration-dotted underline-offset-2 hover:no-underline"
+                title={`Open ${f.oficinaNombre} to fix ${f.nombre}'s %`}
+                onClick={() => setOficinasAbiertas((prev) => new Set(prev).add(f.oficinaNombre))}
+              >
+                {f.nombre}
+              </button>{" "}
+              <span className="text-muted">({f.pctPrima}% of premium)</span>
+            </Fragment>
+          ))}
+          {pctDudosos.length === 1 ? " has" : " have"} a % that would pay the whole premium — more than the carrier
+          pays the agency. Type the right % in the row (1 means 1%). Until then it is not in the total and the month
+          cannot be closed.
         </Banner>
       )}
 
@@ -564,6 +605,10 @@ function LiquidacionContent() {
                               <span className="text-[12px] font-normal text-muted">no payout</span>
                             ) : f.pctPrima == null && f.primaNuevo !== 0 ? (
                               <span className="text-[12px] font-normal text-warn-fg">missing %</span>
+                            ) : pctDudoso(f) ? (
+                              <span className="text-[12px] font-normal text-bad-fg" title={`${f.pctPrima}% of premium would be ${money(f.aPagarPrima)}`}>
+                                check %
+                              </span>
                             ) : (
                               money(f.aPagarPrima)
                             )}
