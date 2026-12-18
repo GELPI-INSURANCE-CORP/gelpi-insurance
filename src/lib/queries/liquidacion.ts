@@ -166,12 +166,13 @@ async function getLiquidacionEnVivo(periodo: string): Promise<Liquidacion> {
       comisionRenovacion,
       comisionSinClasificar,
       // El porcentaje se aplica solo sobre el negocio nuevo.
-      aPagar: (comisionNuevo * pct) / 100,
+      // "|| 0": -$7.13 x 0% da -0, y la tabla mostraba "-$0.00".
+      aPagar: (comisionNuevo * pct) / 100 || 0,
       primaNuevo,
       primaRenovacion: Number(r?.prima_renovacion ?? 0),
       primaSinClasificar: Number(r?.prima_sin_clasificar ?? 0),
       pctPrima,
-      aPagarPrima: (primaNuevo * (pctPrima ?? 0)) / 100,
+      aPagarPrima: (primaNuevo * (pctPrima ?? 0)) / 100 || 0,
     };
   });
 
