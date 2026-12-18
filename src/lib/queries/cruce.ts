@@ -207,6 +207,10 @@ export interface LineaFuera {
   prima: number;
   comision: number;
   categoria: CategoriaFuera;
+  /** Le entró como negocio nuevo antes de este mes: se le pagó, así que el chargeback es suyo. */
+  pagadaAntes: boolean;
+  /** Cuánta prima le entró antes en esa póliza (para ver si el chargeback le quita más). */
+  primaPagada: number;
 }
 
 export async function getFueraDelExcel(agenteId: string, periodo: string): Promise<LineaFuera[]> {
@@ -229,6 +233,8 @@ export async function getFueraDelExcel(agenteId: string, periodo: string): Promi
     prima: num(d.prima),
     comision: num(d.comision),
     categoria: (d.categoria as CategoriaFuera) ?? "otro",
+    pagadaAntes: Boolean(d.pagada_antes),
+    primaPagada: num(d.prima_pagada),
   }));
 }
 

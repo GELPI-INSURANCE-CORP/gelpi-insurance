@@ -71,7 +71,9 @@ const ESTADOS: Record<EstadoVenta, { label: string; tone: Tone; ayuda: string }>
 };
 
 const CATEGORIAS: Record<CategoriaFuera, { label: string; tone: Tone }> = {
-  baja: { label: "Cancellation", tone: "bad" },
+  // "Chargeback" y no "Cancellation": aca caen tambien los endosos que bajan la prima, y una
+  // linea que decia "Endorsement" con el sello "Cancellation" al lado se leia como un error.
+  baja: { label: "Chargeback", tone: "bad" },
   nueva: { label: "New business", tone: "info" },
   renovacion: { label: "Renewal", tone: "neutral" },
   otro: { label: "Other", tone: "neutral" },
@@ -1014,8 +1016,12 @@ function FueraDelExcel({
   }, [lineas]);
 
   const visibles = cat === "todas" ? lineas : lineas.filter((l) => l.categoria === cat);
-  const bajas = lineas.filter((l) => l.categoria === "baja");
+  // La regla de Arturo es sobre lo que SE LE PAGÓ: el botón de un clic toma sólo las bajas de
+  // pólizas que ya le entraron como negocio nuevo. Las otras (nunca cobró nada por ellas) quedan
+  // para decidir una por una — descontárselas sería quitarle algo que nunca le dieron.
+  const bajas = lineas.filter((l) => l.categoria === "baja" && l.pagadaAntes);
   const totalBajas = bajas.reduce((t, l) => t + l.prima, 0);
+  const bajasSinPago = lineas.filter((l) => l.categoria === "baja" && !l.pagadaAntes);
 
   async function decidir(ids: string[], decision: "suya" | "no_suya") {
     if (ids.length === 0) return;
@@ -1059,11 +1065,16 @@ function FueraDelExcel({
     <Card>
       <CardHead
         title={`Credited to ${agente} in ${etiquetaPeriodo(periodo) ?? periodo}, but not in her Excel`}
-        subtitle="These do not count until you decide. A cancellation of a policy she sold in an earlier month is hers: mark it and it is deducted."
+        subtitle={
+          "These do not count until you decide. A chargeback on a policy she was already paid on is hers: one click deducts them all." +
+          (bajasSinPago.length > 0
+            ? ` ${bajasSinPago.length} chargeback${bajasSinPago.length === 1 ? " is" : "s are"} on policies she was never paid on — those you decide one by one.`
+            : "")
+        }
         actions={
           bajas.length > 0 ? (
             <Button variant="danger" onClick={() => void decidir(bajas.map((l) => l.lineaId), "suya")} disabled={guardando}>
-              All {bajas.length} cancellation{bajas.length === 1 ? " is" : "s are"} hers ({money(totalBajas)})
+              Deduct the {bajas.length} chargeback{bajas.length === 1 ? "" : "s"} on policies she was paid on ({money(totalBajas)})
             </Button>
           ) : undefined
         }
@@ -1131,6 +1142,19 @@ function FueraDelExcel({
                     <span className="text-[12px] text-muted tabular-nums">com. {money(l.comision)}</span>
                     <Badge tone={CATEGORIAS[l.categoria].tone}>{CATEGORIAS[l.categoria].label}</Badge>
                   </div>
+                  {l.categoria === "baja" && (
+                    <div className="text-[11px] sm:w-44 sm:text-right">
+                      {l.pagadaAntes ? (
+                        <span className="text-muted" title="New business premium credited to her on this policy before this month">
+                          paid to her on {money(l.primaPagada)}
+                        </span>
+                      ) : (
+                        <span className="text-warn-fg" title="She was never credited new business on this policy">
+                          never paid to her
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
               </label>
             ))}
